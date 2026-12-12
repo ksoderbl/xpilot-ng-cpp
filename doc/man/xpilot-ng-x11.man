@@ -892,52 +892,52 @@ The default value is: 2.
 Which color number to use for drawing your teammates.
 The default value is: 2.
 .HP
-\fB\-team0Color\fR <value>
+\fB\-teamColor0\fR <value>
 .IP
 Which color number to use for drawing team 0 objects.
 The default value is: 0.
 .HP
-\fB\-team1Color\fR <value>
+\fB\-teamColor1\fR <value>
 .IP
 Which color number to use for drawing team 1 objects.
 The default value is: 0.
 .HP
-\fB\-team2Color\fR <value>
+\fB\-teamColor2\fR <value>
 .IP
 Which color number to use for drawing team 2 objects.
 The default value is: 0.
 .HP
-\fB\-team3Color\fR <value>
+\fB\-teamColor3\fR <value>
 .IP
 Which color number to use for drawing team 3 objects.
 The default value is: 0.
 .HP
-\fB\-team4Color\fR <value>
+\fB\-teamColor4\fR <value>
 .IP
 Which color number to use for drawing team 4 objects.
 The default value is: 0.
 .HP
-\fB\-team5Color\fR <value>
+\fB\-teamColor5\fR <value>
 .IP
 Which color number to use for drawing team 5 objects.
 The default value is: 0.
 .HP
-\fB\-team6Color\fR <value>
+\fB\-teamColor6\fR <value>
 .IP
 Which color number to use for drawing team 6 objects.
 The default value is: 0.
 .HP
-\fB\-team7Color\fR <value>
+\fB\-teamColor7\fR <value>
 .IP
 Which color number to use for drawing team 7 objects.
 The default value is: 0.
 .HP
-\fB\-team8Color\fR <value>
+\fB\-teamColor8\fR <value>
 .IP
 Which color number to use for drawing team 8 objects.
 The default value is: 0.
 .HP
-\fB\-team8Color\fR <value>
+\fB\-teamColor8\fR <value>
 .IP
 Which color number to use for drawing team 9 objects.
 The default value is: 0.

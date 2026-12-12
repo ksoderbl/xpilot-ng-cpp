@@ -1336,52 +1336,52 @@ The default value is: #ff0000ff.
 The color of teammate color.
 The default value is: #0000ffff.
 .HP
-\fB\-team0ColorRGBA\fR <value>
+\fB\-teamColor0RGBA\fR <value>
 .IP
 The color of team 0.
 The default value is: #00000000.
 .HP
-\fB\-team1ColorRGBA\fR <value>
+\fB\-teamColor1RGBA\fR <value>
 .IP
 The color of team 1.
 The default value is: #00000000.
 .HP
-\fB\-team2ColorRGBA\fR <value>
+\fB\-teamColor2RGBA\fR <value>
 .IP
 The color of team 2.
 The default value is: #00000000.
 .HP
-\fB\-team3ColorRGBA\fR <value>
+\fB\-teamColor3RGBA\fR <value>
 .IP
 The color of team 3.
 The default value is: #00000000.
 .HP
-\fB\-team4ColorRGBA\fR <value>
+\fB\-teamColor4RGBA\fR <value>
 .IP
 The color of team 4.
 The default value is: #00000000.
 .HP
-\fB\-team5ColorRGBA\fR <value>
+\fB\-teamColor5RGBA\fR <value>
 .IP
 The color of team 5.
 The default value is: #00000000.
 .HP
-\fB\-team6ColorRGBA\fR <value>
+\fB\-teamColor6RGBA\fR <value>
 .IP
 The color of team 6.
 The default value is: #00000000.
 .HP
-\fB\-team7ColorRGBA\fR <value>
+\fB\-teamColor7RGBA\fR <value>
 .IP
 The color of team 7.
 The default value is: #00000000.
 .HP
-\fB\-team8ColorRGBA\fR <value>
+\fB\-teamColor8RGBA\fR <value>
 .IP
 The color of team 8.
 The default value is: #00000000.
 .HP
-\fB\-team8ColorRGBA\fR <value>
+\fB\-teamColor8RGBA\fR <value>
 .IP
 The color of team 9.
 The default value is: #00000000.
