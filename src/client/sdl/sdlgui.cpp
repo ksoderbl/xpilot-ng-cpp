@@ -92,16 +92,16 @@ Uint32 selfLWColorRGBA;
 Uint32 teamLWColorRGBA;
 Uint32 enemyLWColorRGBA;
 Uint32 teamShipColorRGBA;
-Uint32 teamColor0RGBA;
-Uint32 teamColor1RGBA;
-Uint32 teamColor2RGBA;
-Uint32 teamColor3RGBA;
-Uint32 teamColor4RGBA;
-Uint32 teamColor5RGBA;
-Uint32 teamColor6RGBA;
-Uint32 teamColor7RGBA;
-Uint32 teamColor8RGBA;
-Uint32 teamColor9RGBA;
+Uint32 team0ColorRGBA;
+Uint32 team1ColorRGBA;
+Uint32 team2ColorRGBA;
+Uint32 team3ColorRGBA;
+Uint32 team4ColorRGBA;
+Uint32 team5ColorRGBA;
+Uint32 team6ColorRGBA;
+Uint32 team7ColorRGBA;
+Uint32 team8ColorRGBA;
+Uint32 team9ColorRGBA;
 Uint32 shipNameColorRGBA;
 Uint32 baseNameColorRGBA;
 Uint32 manyLivesColorRGBA;
@@ -1304,25 +1304,25 @@ int Team_color(int team)
     switch (team)
     {
     case 0:
-        return teamColor0RGBA;
+        return team0ColorRGBA;
     case 1:
-        return teamColor1RGBA;
+        return team1ColorRGBA;
     case 2:
-        return teamColor2RGBA;
+        return team2ColorRGBA;
     case 3:
-        return teamColor3RGBA;
+        return team3ColorRGBA;
     case 4:
-        return teamColor4RGBA;
+        return team4ColorRGBA;
     case 5:
-        return teamColor5RGBA;
+        return team5ColorRGBA;
     case 6:
-        return teamColor6RGBA;
+        return team6ColorRGBA;
     case 7:
-        return teamColor7RGBA;
+        return team7ColorRGBA;
     case 8:
-        return teamColor8RGBA;
+        return team8ColorRGBA;
     case 9:
-        return teamColor9RGBA;
+        return team9ColorRGBA;
     default:
         break;
     }
@@ -2544,16 +2544,16 @@ static xp_option_t sdlgui_options[] = {
     COLOR(scoreEnemyTeamColorRGBA, "#ff0000ff", "enemy team score"),
 
     COLOR(teamShipColorRGBA, "#0000ffff", "teammate color"),
-    COLOR(teamColor0RGBA, "#00000000", "team 0"),
-    COLOR(teamColor1RGBA, "#00000000", "team 1"),
-    COLOR(teamColor2RGBA, "#00000000", "team 2"),
-    COLOR(teamColor3RGBA, "#00000000", "team 3"),
-    COLOR(teamColor4RGBA, "#00000000", "team 4"),
-    COLOR(teamColor5RGBA, "#00000000", "team 5"),
-    COLOR(teamColor6RGBA, "#00000000", "team 6"),
-    COLOR(teamColor7RGBA, "#00000000", "team 7"),
-    COLOR(teamColor8RGBA, "#00000000", "team 8"),
-    COLOR(teamColor9RGBA, "#00000000", "team 9"),
+    COLOR(team0ColorRGBA, "#00000000", "team 0"),
+    COLOR(team1ColorRGBA, "#00000000", "team 1"),
+    COLOR(team2ColorRGBA, "#00000000", "team 2"),
+    COLOR(team3ColorRGBA, "#00000000", "team 3"),
+    COLOR(team4ColorRGBA, "#00000000", "team 4"),
+    COLOR(team5ColorRGBA, "#00000000", "team 5"),
+    COLOR(team6ColorRGBA, "#00000000", "team 6"),
+    COLOR(team7ColorRGBA, "#00000000", "team 7"),
+    COLOR(team8ColorRGBA, "#00000000", "team 8"),
+    COLOR(team9ColorRGBA, "#00000000", "team 9"),
 
     COLOR(selfLWColorRGBA, "#ff0000ff", "my ship on last life"),
     COLOR(teamLWColorRGBA, "#ff00ffff", "team ship on last life"),

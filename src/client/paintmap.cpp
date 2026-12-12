@@ -41,8 +41,8 @@
 #include "types.h"
 #include "keys.h"
 #include "rules.h"
-#include "clientsetup.h"
 #include "client.h"
+#include "clientsetup.h"
 #include "guimap.h"
 
 static double hrLimitTime = 0.0;

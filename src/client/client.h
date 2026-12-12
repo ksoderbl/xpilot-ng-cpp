@@ -85,8 +85,8 @@ typedef struct
 #define FUEL_NOTIFY_TIME 3.0
 #define CONTROL_TIME 8.0
 
-#define MAX_MSGS 15       /* Max. messages displayed ever */
-#define MAX_HIST_MSGS 128 /* Max. messages in history */
+// #define MAX_MSGS 15       /* Max. messages displayed ever */
+// #define MAX_HIST_MSGS 128 /* Max. messages in history */
 
 #define MSG_LIFE_TIME 120.0  /* Seconds */
 #define MSG_FLASH_TIME 105.0 /* Old messages have life time less \

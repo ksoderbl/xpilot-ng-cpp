@@ -1080,25 +1080,25 @@ int Team_color(int team)
     switch (team)
     {
     case 0:
-        return clientOptions.teamColor0;
+        return clientOptions.team0Color;
     case 1:
-        return clientOptions.teamColor1;
+        return clientOptions.team1Color;
     case 2:
-        return clientOptions.teamColor2;
+        return clientOptions.team2Color;
     case 3:
-        return clientOptions.teamColor3;
+        return clientOptions.team3Color;
     case 4:
-        return clientOptions.teamColor4;
+        return clientOptions.team4Color;
     case 5:
-        return clientOptions.teamColor5;
+        return clientOptions.team5Color;
     case 6:
-        return clientOptions.teamColor6;
+        return clientOptions.team6Color;
     case 7:
-        return clientOptions.teamColor7;
+        return clientOptions.team7Color;
     case 8:
-        return clientOptions.teamColor8;
+        return clientOptions.team8Color;
     case 9:
-        return clientOptions.teamColor9;
+        return clientOptions.team9Color;
     default:
         break;
     }
@@ -1206,63 +1206,63 @@ static xp_option_t guiobject_options[] = {
         "Which color number to use for drawing your teammates.\n"),
 
     COLOR_INDEX_OPTION(
-        "teamColor0",
+        "team0Color",
         0,
-        &clientOptions.teamColor0,
+        &clientOptions.team0Color,
         "Which color number to use for drawing team 0 objects.\n"),
 
     COLOR_INDEX_OPTION(
-        "teamColor1",
+        "team1Color",
         0,
-        &clientOptions.teamColor1,
+        &clientOptions.team1Color,
         "Which color number to use for drawing team 1 objects.\n"),
 
     COLOR_INDEX_OPTION(
-        "teamColor2",
+        "team2Color",
         0,
-        &clientOptions.teamColor2,
+        &clientOptions.team2Color,
         "Which color number to use for drawing team 2 objects.\n"),
 
     COLOR_INDEX_OPTION(
-        "teamColor3",
+        "team3Color",
         0,
-        &clientOptions.teamColor3,
+        &clientOptions.team3Color,
         "Which color number to use for drawing team 3 objects.\n"),
 
     COLOR_INDEX_OPTION(
-        "teamColor4",
+        "team4Color",
         0,
-        &clientOptions.teamColor4,
+        &clientOptions.team4Color,
         "Which color number to use for drawing team 4 objects.\n"),
 
     COLOR_INDEX_OPTION(
-        "teamColor5",
+        "team5Color",
         0,
-        &clientOptions.teamColor5,
+        &clientOptions.team5Color,
         "Which color number to use for drawing team 5 objects.\n"),
 
     COLOR_INDEX_OPTION(
-        "teamColor6",
+        "team6Color",
         0,
-        &clientOptions.teamColor6,
+        &clientOptions.team6Color,
         "Which color number to use for drawing team 6 objects.\n"),
 
     COLOR_INDEX_OPTION(
-        "teamColor7",
+        "team7Color",
         0,
-        &clientOptions.teamColor7,
+        &clientOptions.team7Color,
         "Which color number to use for drawing team 7 objects.\n"),
 
     COLOR_INDEX_OPTION(
-        "teamColor8",
+        "team8Color",
         0,
-        &clientOptions.teamColor8,
+        &clientOptions.team8Color,
         "Which color number to use for drawing team 8 objects.\n"),
 
     COLOR_INDEX_OPTION(
-        "teamColor9",
+        "team9Color",
         0,
-        &clientOptions.teamColor9,
+        &clientOptions.team9Color,
         "Which color number to use for drawing team 9 objects.\n"),
 };
 

@@ -1,7 +1,5 @@
 /*
- * XPilot NG CPP, a multiplayer space war game.
- *
- * Copyright (C) 1991-2001 by
+ * XPilot, a multiplayer gravity war game.  Copyright (C) 1991-2001 by
  *
  *      Bjørn Stabell
  *      Ken Ronny Schouten
@@ -105,22 +103,24 @@
 /*
  * Energy drainage
  */
-#define ED_SHOT (-0.2)
-#define ED_SMART_SHOT (-30.0)
-#define ED_MINE (-60.0)
-#define ED_ECM (-60.0)
-#define ED_TRANSPORTER (-60.0)
-#define ED_HYPERJUMP (-60.0)
-#define ED_SHIELD (-0.20)
-#define ED_PHASING_DEVICE (-0.40)
-#define ED_CLOAKING_DEVICE (-0.07)
-#define ED_DEFLECTOR (-0.15)
-#define ED_SHOT_HIT (-25.0)
-#define ED_SMART_SHOT_HIT (-120.0)
-#define ED_PL_CRASH (-options.playerCollisionFuelDrain)
-#define ED_BALL_HIT (-options.ballCollisionFuelDrain)
-#define ED_LASER (-10.0)
-#define ED_LASER_HIT (-100.0)
+constexpr double ED_SHOT = -0.2;
+constexpr double ED_SMART_SHOT = -30.0;
+constexpr double ED_MINE = -60.0;
+constexpr double ED_ECM = -60.0;
+constexpr double ED_TRANSPORTER = -60.0;
+constexpr double ED_HYPERJUMP = -60.0;
+constexpr double ED_SHIELD = -0.20;
+constexpr double ED_PHASING_DEVICE = -0.40;
+constexpr double ED_CLOAKING_DEVICE = -0.07;
+constexpr double ED_DEFLECTOR = -0.15;
+constexpr double ED_SHOT_HIT = -25.0;
+constexpr double ED_SMART_SHOT_HIT = -120.0;
+// #define ED_PL_CRASH (-options.playerCollisionFuelDrain)
+// #define ED_BALL_HIT (-options.ballCollisionFuelDrain)
+constexpr double ED_PL_CRASH = -100.0;
+constexpr double ED_BALL_HIT = -50.0;
+constexpr double ED_LASER = -10.0;
+constexpr double ED_LASER_HIT = -100.0;
 
 #define MAX_PLAYER_FUEL 2600.0
 #define ENERGY_PACK_FUEL (500.0 + rfrac() * 511.0)
@@ -182,16 +182,16 @@
 #define NUKE_MINE_EXPL_MULT 3
 #define NUKE_SMART_EXPL_MULT 4
 
-#define HEAT_RANGE (VISIBILITY_DISTANCE / 2)
-#define HEAT_SPEED_FACT 1.7
-#define HEAT_CLOSE_TIMEOUT (2 * 12)
-#define HEAT_CLOSE_RANGE HEAT_RANGE
-#define HEAT_CLOSE_ERROR 0
-#define HEAT_MID_TIMEOUT (4 * 12)
-#define HEAT_MID_RANGE (2 * HEAT_RANGE)
-#define HEAT_MID_ERROR 8
-#define HEAT_WIDE_TIMEOUT (8 * 12)
-#define HEAT_WIDE_ERROR 16
+constexpr double HEAT_RANGE = (VISIBILITY_DISTANCE / 2);
+constexpr double HEAT_SPEED_FACT = 1.7;
+constexpr int HEAT_CLOSE_TIMEOUT = (2 * 12);
+constexpr double HEAT_CLOSE_RANGE = HEAT_RANGE;
+constexpr double HEAT_CLOSE_ERROR = 0;
+constexpr int HEAT_MID_TIMEOUT = (4 * 12);
+constexpr double HEAT_MID_RANGE = (2 * HEAT_RANGE);
+constexpr int HEAT_MID_ERROR = 8;
+constexpr double HEAT_WIDE_TIMEOUT = (8 * 12);
+constexpr int HEAT_WIDE_ERROR = 16;
 
 #define CLUSTER_MASS_SHOTS(mass) ((mass) * 0.9 / options.shotMass)
 #define CLUSTER_MASS_DRAIN(mass) (CLUSTER_MASS_SHOTS(mass) * ED_SHOT)

@@ -1,5 +1,5 @@
 /*
- * XPilot NG CPP, a multiplayer space war game.
+ * XPilot, a multiplayer gravity war game.
  *
  * Copyright (C) 1999-2004 by
  *
@@ -25,6 +25,7 @@
 
 #include "serverpack.h"
 #include "player.h"
+#include "score.h"
 
 typedef struct ranknode
 {

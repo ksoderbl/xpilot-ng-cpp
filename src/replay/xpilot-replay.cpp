@@ -3539,7 +3539,7 @@ static void usage(void)
 
 static void version(void)
 {
-    printf("xpilot-ng-cpp-replay %s\n", VERSION);
+    printf("xpilot-cpp-replay %s\n", VERSION);
     exit(0);
 }
 

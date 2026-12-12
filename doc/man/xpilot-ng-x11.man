@@ -937,7 +937,7 @@ The default value is: 0.
 Which color number to use for drawing team 8 objects.
 The default value is: 0.
 .HP
-\fB\-team9Color\fR <value>
+\fB\-team8Color\fR <value>
 .IP
 Which color number to use for drawing team 9 objects.
 The default value is: 0.

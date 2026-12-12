@@ -1381,7 +1381,7 @@ The default value is: #00000000.
 The color of team 8.
 The default value is: #00000000.
 .HP
-\fB\-team9ColorRGBA\fR <value>
+\fB\-team8ColorRGBA\fR <value>
 .IP
 The color of team 9.
 The default value is: #00000000.

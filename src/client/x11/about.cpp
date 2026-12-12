@@ -74,15 +74,16 @@ static int itemsplit = -1;
  * vertical position it ended at.
  */
 int DrawShadowText(Display *display, Window w, GC gc,
-                   int x_border, int y_start, const char *str,
+                   int x_border, int y_start, const std::string &str,
                    unsigned long fg, unsigned long bg)
 {
     XFontStruct *font = XQueryFont(display, XGContextFromGC(gc));
     int y, x, tmp;
     int count = 1;
+    std::string::size_type pos = 0;
     XWindowAttributes wattr;
 
-    if (str == nullptr || *str == '\0')
+    if (str.empty())
         return 0;
 
     /* Get width of window */
@@ -92,17 +93,20 @@ int DrawShadowText(Display *display, Window w, GC gc,
     x = x_border;
     y = y_start + font->ascent;
 
-    do
+    while (pos < str.size())
     {
-        char word[LINE_MAX];
-        int wordLen, i;
+        const std::string::size_type word_start = pos;
+        int wordLen;
 
-        for (i = 0; *str && !isspace(*str) && i < LINE_MAX - 1; str++, i++)
-            word[i] = *str;
-        word[i] = '\0';
+        while (pos < str.size() &&
+               !std::isspace(static_cast<unsigned char>(str[pos])) &&
+               pos - word_start < LINE_MAX - 1)
+            ++pos;
+
+        const std::string word = str.substr(word_start, pos - word_start);
 
         /* Word length in pixels */
-        wordLen = XTextWidth(font, word, i);
+        wordLen = XTextWidth(font, word.c_str(), static_cast<int>(word.size()));
 
         /* We need a linebreak? */
         if (x + wordLen > wattr.width - BORDER)
@@ -116,8 +120,10 @@ int DrawShadowText(Display *display, Window w, GC gc,
         x += wordLen;
 
         /* Handle whitespace */
-        for (; isspace(*str); str++)
-            switch (*str)
+        while (pos < str.size() &&
+               std::isspace(static_cast<unsigned char>(str[pos])))
+        {
+            switch (str[pos++])
             {
             /* New paragraph */
             case '\n':
@@ -130,7 +136,8 @@ int DrawShadowText(Display *display, Window w, GC gc,
                 x += XTextWidth(font, " ", 1);
                 break;
             }
-    } while (*str != '\0');
+        }
+    }
 
     tmp = font->descent + 1;
 
@@ -182,7 +189,7 @@ void Expose_about_window(void)
                        "\n"
                        "XPilot NG is an improved version of XPilot.\n\n"
                        "For more info visit http://xpilot.sourceforge.net/ or\n"
-                       "read the man pages xpilot-ng-cpp-x11(6) and xpilot-ng-cpp-server(6).\n\n"
+                       "read the man pages xpilot-ng-x11(6) and xpilot-ng-server(6).\n\n"
                        "You can report any bug you find to <" PACKAGE_BUGREPORT ">.",
                        colors[WHITE].pixel, colors[BLACK].pixel);
         break;
