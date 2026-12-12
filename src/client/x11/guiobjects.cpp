@@ -1130,7 +1130,7 @@ static xp_option_t guiobject_options[] = {
 
     COLOR_INDEX_OPTION(
         "ballColor",
-        1,
+        WHITE,
         &clientOptions.ballColor,
         "Which color number to use for drawing balls.\n"),
 

@@ -28,11 +28,10 @@
 #include <cstring>
 #include <cstdint>
 
-#include "commonproto.h"
-
 #include "bit.h"
 #include "checknames.h"
 #include "commonmacros.h"
+#include "commonproto.h"
 #include "clientpack.h"
 #include "packet.h"
 #include "portability.h"
@@ -40,7 +39,9 @@
 #include "xpconfig.h"
 #include "xperror.h"
 
+#include "caudio.h"
 #include "client.h"
+#include "keys.h"
 #include "configure.h"
 #include "gfx2d.h"
 #include "messages.h"
@@ -191,12 +192,9 @@ static bool Key_press_fuel(void)
 
 static bool Key_press_swap_settings(void)
 {
-    double tmp;
-#define SWAP(a, b) (tmp = (a), (a) = (b), (b) = tmp)
-
-    SWAP(power, power_s);
-    SWAP(turnspeed, turnspeed_s);
-    SWAP(turnresistance, turnresistance_s);
+    SWAP_DOUBLES(power, power_s);
+    SWAP_DOUBLES(turnspeed, turnspeed_s);
+    SWAP_DOUBLES(turnresistance, turnresistance_s);
     controlTime = CONTROL_TIME;
     Config_redraw();
 
