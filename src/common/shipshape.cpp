@@ -32,7 +32,6 @@
 
 #include "commonmacros.h"
 #include "commonproto.h"
-
 #include "shipshape.h"
 
 #include "version.h"

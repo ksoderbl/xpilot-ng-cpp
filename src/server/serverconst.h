@@ -122,7 +122,6 @@ constexpr double ED_BALL_HIT = -50.0;
 constexpr double ED_LASER = -10.0;
 constexpr double ED_LASER_HIT = -100.0;
 
-#define MAX_PLAYER_FUEL 2600.0
 #define ENERGY_PACK_FUEL (500.0 + rfrac() * 511.0)
 
 #define LG2_MAX_AFTERBURNER 4

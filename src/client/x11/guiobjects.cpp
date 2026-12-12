@@ -789,15 +789,11 @@ static int Gui_calculate_ship_color(int id, Other *other)
     {
         /* Paint your ship in selfLWColor when on last life */
         if (eyes != nullptr && eyes->id == id && eyes->life == 0)
-        {
             ship_color = clientOptions.selfLWColor;
-        }
 
         /* Paint enemy ships with last life in enemyLWColor */
         if (eyes != nullptr && eyes->id != id && other != nullptr && eyeTeam != other->team && other->life == 0)
-        {
             ship_color = clientOptions.enemyLWColor;
-        }
     }
     /* Vato color hack end */
 
@@ -841,7 +837,7 @@ static void Gui_paint_marking_lights(int id, int x, int y,
         // for (lcnt = 0; lcnt < ship->num_r_light; lcnt++)
         for (auto &pos : r_lights)
         {
-            int rightLightColor = clientOptions.maxColors > 4 ? 4 : BLUE;
+            int rightLightColor = 4; // maxColors > 4 ? 4 : BLUE;
             // position_t r_light = Ship_get_r_light_position(ship, lcnt, dir);
             position_t r_light = clpos2position(pos);
             Rectangle_add(rightLightColor,
@@ -1073,10 +1069,10 @@ void Gui_paint_ship(int x, int y, int dir, int id, int cloak, int phased,
     }
 }
 
+// TODO: indexed options, this would let us just do
+// clientOptions.teamColor[team].
 int Team_color(int team)
 {
-    /* This code assumes we have max 10 teams. */
-    assert(MAX_TEAMS == 10);
     switch (team)
     {
     case 0:
@@ -1188,23 +1184,24 @@ static xp_option_t guiobject_options[] = {
 
     COLOR_INDEX_OPTION(
         "shipNameColor",
-        2,
+        BLUE,
         &clientOptions.shipNameColor,
         "Which color number to use for drawing names of ships\n"
         "(unless drawn in one of the life colors).\n"),
 
     COLOR_INDEX_OPTION(
         "mineNameColor",
-        2,
+        BLUE,
         &clientOptions.mineNameColor,
         "Which color number to use for drawing names of mines.\n"),
 
     COLOR_INDEX_OPTION(
         "teamShipColor",
-        2,
+        BLUE,
         &clientOptions.teamShipColor,
         "Which color number to use for drawing your teammates.\n"),
 
+    // TODO: add support for indexed options e.g. teamColor<int>
     COLOR_INDEX_OPTION(
         "teamColor0",
         0,

@@ -23,7 +23,9 @@
 
 #pragma once
 
+#include <cstddef>
+
 #define PATHNAME_SEP '/'
 
-extern int Get_process_id(void);
+extern int Get_process_id(void); /* getpid */
 extern void Get_login_name(char *buf, size_t size);

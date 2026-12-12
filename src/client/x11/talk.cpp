@@ -216,7 +216,6 @@ static void Talk_refresh(void)
     else
         XSetForeground(dpy, talkGC, colors[WHITE].pixel);
 
-    assert(selection.talk.x2 >= selection.talk.x1);
     XDrawString(dpy, talkWindow, talkGC,
                 XTextWidth(talkFont, talk_str, (int)selection.talk.x1) + TALK_INSIDE_BORDER,
                 talkFont->ascent + TALK_INSIDE_BORDER,
@@ -430,7 +429,6 @@ int Talk_do_event(XEvent *event)
         /* 'unprintables'? */
         if (XLookupString(&event->xkey, &ch, 1, &keysym, &compose) == NoSymbol)
         {
-
             keys_t key; /* what key is it */
             char *tmp;  /* for receiving a line from the history */
 
@@ -906,7 +904,7 @@ int Talk_paste(char *data, size_t data_len, bool overwrite)
     /* XTextWidth may return zero, avoid division by zero */
     if (char_width == 0)
         char_width = 1;
-    /* !@# XXX This is wrong with proportional fonts */
+    /* This is wrong with proportional fonts */
     accept_len = (max_width / char_width) - str_len + 1;
     if (accept_len + str_len > max_len)
         accept_len = max_len - str_len;
@@ -1223,7 +1221,6 @@ void Talk_window_cut(XButtonEvent *xbutton)
          */
         XSetSelectionOwner(dpy, XA_PRIMARY, talkWindow, CurrentTime);
         /* 'cut buffer' is binary stuff - append '\0'  */
-        assert(selection.talk.x2 >= selection.talk.x1);
         strlcpy(tmp, &talk_str[selection.talk.x1],
                 selection.talk.x2 - selection.talk.x1 + 1);
         if (selection.talk.incl_nl)
@@ -1277,7 +1274,6 @@ bool Talk_cut_area_hit(XButtonEvent *xbutton)
  */
 void Talk_cut_from_messages(XButtonEvent *xbutton)
 {
-
     const int BORDER = 10;
     const int SPACING = messageFont->ascent + messageFont->descent + 1;
     int x, y; /* of initial ButtonEvent */

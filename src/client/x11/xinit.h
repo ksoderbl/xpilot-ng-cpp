@@ -44,8 +44,8 @@ extern char visualName[MAX_VISUAL_NAME];
 extern Visual *visualPtr;
 extern unsigned dispDepth;
 extern int button_form;
-extern unsigned top_width, top_height;
-extern unsigned players_width, players_height;
+extern int top_width, top_height;
+extern int players_width, players_height;
 extern bool quitting;
 
 /* XPilot Mouse settings */

@@ -289,7 +289,8 @@ static void setup_timer(void)
  */
 void install_timer_tick(void (*func)(void), int freq)
 {
-    if (func != nullptr) /* nullptr to change freq, keep same handler */
+    // nullptr to change freq, keep same handler
+    if (func != nullptr)
         timer_handler = func;
     timer_freq = freq;
     setup_timer();
@@ -453,7 +454,6 @@ void sched(void)
 
     while (sched_running)
     {
-
         tv.tv_sec = 0;
         tv.tv_usec = 0;
 

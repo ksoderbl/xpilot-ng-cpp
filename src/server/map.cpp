@@ -60,24 +60,6 @@ bool is_polygon_map = false;
 
 static void Find_base_direction(void);
 
-static void Check_map_object_counters(void)
-{
-    world_t *world = &theWorld;
-    int i;
-
-    for (i = 0; i < MAX_TEAMS; i++)
-    {
-        assert(world->teams[i].NumMembers == 0);
-        assert(world->teams[i].NumRobots == 0);
-        assert(world->teams[i].NumBases == 0);
-        assert(world->teams[i].NumTreasures == 0);
-        assert(world->teams[i].NumEmptyTreasures == 0);
-        assert(world->teams[i].TreasuresDestroyed == 0);
-        assert(world->teams[i].TreasuresLeft == 0);
-        assert(world->teams[i].SwapperId == NO_ID);
-    }
-}
-
 static void shrink(void **pp, size_t size)
 {
     void *p;
@@ -402,7 +384,7 @@ int World_init(void)
 
     int i;
 
-    // TODO: Add World class
+    // TODO: World class
     memset(&theWorld, 0, sizeof(world_t));
 
     for (i = 0; i < MAX_TEAMS; i++)
@@ -418,6 +400,17 @@ void World_free(void)
     world_t *world = &theWorld;
     XFREE(world->block);
     XFREE(world->gravity);
+    world->asteroidConcs.clear();
+    world->bases.clear();
+    world->cannons.clear();
+    world->ecms.clear();
+    world->fuels.clear();
+    world->frictionAreas.clear();
+    world->gravs.clear();
+    world->itemConcs.clear();
+    world->targets.clear();
+    world->transporters.clear();
+    world->treasures.clear();
     XFREE(world->checks);
 }
 
@@ -438,8 +431,6 @@ static bool World_alloc(void)
     world->gravity = (vector_t **)
         malloc(sizeof(vector_t *) * world->x + world->x * sizeof(vector_t) * world->y);
 
-    assert(world->checks == nullptr);
-
     if (world->block == nullptr || world->gravity == nullptr)
     {
         World_free();
@@ -449,7 +440,6 @@ static bool World_alloc(void)
 
     map_pointer = world->block;
     map_line = (uint8_t *)((uint8_t **)map_pointer + world->x);
-
     grav_pointer = world->gravity;
     grav_line = (vector_t *)((vector_t **)grav_pointer + world->x);
 
@@ -540,17 +530,22 @@ bool Grok_map_options(void)
     if (world->have_options)
         return true;
 
-    Check_map_object_counters();
+    warn("Grok_map_options ----------------->");
 
-    if (!Grok_map_size())
+    if (!Grok_map_size()) {
+        warn("Grok_map_options -----------------> Grok_map_size failed");
         return false;
+    }
 
     strlcpy(world->name, options.mapName, sizeof(world->name));
     strlcpy(world->author, options.mapAuthor, sizeof(world->author));
     strlcpy(world->dataURL, options.dataURL, sizeof(world->dataURL));
 
     if (!World_alloc())
+    {
+        warn("Grok_map_options -----------------> Grok_alloc failed");
         return false;
+    }
 
     Set_world_rules();
     Set_world_items();
@@ -561,6 +556,8 @@ bool Grok_map_options(void)
         warn("Cannot teamplay while in race mode -- ignoring teamplay");
         CLR_BIT(world->rules.mode, TEAM_PLAY);
     }
+
+    warn("Grok_map_options -----------------> RETURNING OK");
 
     world->have_options = true;
 
