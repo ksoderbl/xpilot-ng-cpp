@@ -310,24 +310,6 @@ xp_option_t xdefault_options[] = {
         "set the argument for this option to list.\n"),
 
     XP_BOOL_OPTION(
-        "colorSwitch",
-        true,
-        &colorSwitch,
-        nullptr,
-        XP_OPTFLAG_KEEP,
-        "Use color buffering or not.\n"
-        "Usually color buffering is faster, especially on 8-bit\n"
-        "PseudoColor displays.\n"),
-
-    XP_BOOL_OPTION(
-        "multibuffer",
-        false,
-        &multibuffer,
-        nullptr,
-        XP_OPTFLAG_DEFAULT,
-        "Use the X windows multibuffer extension if present.\n"),
-
-    XP_BOOL_OPTION(
         "ignoreWindowManager",
         false,
         &clientOptions.ignoreWindowManager,

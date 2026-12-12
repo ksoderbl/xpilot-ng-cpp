@@ -487,9 +487,6 @@ int Init_top(void)
               BlackPixel(dpy, DefaultScreen(dpy)),
               GXcopy, AllPlanes);
 
-    if (dbuf_state->type == COLOR_SWITCH)
-        XSetPlaneMask(dpy, gameGC, dbuf_state->drawing_planes);
-
     return 0;
 }
 
@@ -588,19 +585,6 @@ int Init_playing_windows(void)
         radarPixmap2 = XCreatePixmap(dpy, radarWindow, RadarWidth, RadarHeight, dispDepth);
         drawPixmap = XCreatePixmap(dpy, drawWindow, draw_width, draw_height,
                                    dispDepth);
-        break;
-
-    case MULTIBUFFER:
-        radarPixmap = XCreatePixmap(dpy, radarWindow, RadarWidth, RadarHeight, dispDepth);
-        radarPixmap2 = XCreatePixmap(dpy, radarWindow, RadarWidth, RadarHeight, dispDepth);
-        dbuff_init_buffer(dbuf_state);
-        break;
-
-    case COLOR_SWITCH:
-        radarPixmap2 = radarWindow;
-        radarPixmap = radarWindow;
-        drawPixmap = drawWindow;
-        Paint_sliding_radar();
         break;
 
     default:

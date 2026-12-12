@@ -23,7 +23,6 @@
 
 #pragma once
 
-/* need uint8_t */
 #include "types.h"
 
 extern void Rectangle_start(void);

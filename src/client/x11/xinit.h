@@ -43,8 +43,6 @@ extern int ButtonHeight;
 extern char visualName[MAX_VISUAL_NAME];
 extern Visual *visualPtr;
 extern unsigned dispDepth;
-extern bool colorSwitch;
-extern bool multibuffer;
 extern int button_form;
 extern unsigned top_width, top_height;
 extern unsigned players_width, players_height;

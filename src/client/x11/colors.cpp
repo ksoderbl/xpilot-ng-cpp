@@ -81,8 +81,6 @@ static const char *color_defaults[MAX_COLORS] = {
 char visualName[MAX_VISUAL_NAME];
 Visual *visualPtr;
 unsigned dispDepth;
-bool colorSwitch;
-bool multibuffer;
 XColor colors[MAX_COLORS];
 Colormap colormap; /* Private colormap */
 
@@ -221,10 +219,6 @@ void List_visuals(void)
         printf("    bits_per_rgb    %8d\n", vinfo_ptr[i].bits_per_rgb);
     }
     XFree((void *)vinfo_ptr);
-
-#ifdef DEVELOPMENT
-    dbuff_list(dpy);
-#endif
 }
 
 /*
@@ -246,6 +240,7 @@ static void Choose_visual(void)
 
     visual_id = -1;
     visual_class = -1;
+
     if (visualName[0] != '\0')
     {
         if (strncmp(visualName, "0x", 2) == 0)
@@ -278,9 +273,14 @@ static void Choose_visual(void)
             }
         }
     }
+
+    warn("Choose_visual: #1: visual_class = %d, visual_id = %d", visual_class, visual_id);
+    warn("Choose_visual: #1: visual %s\n", Visual_class_name(visual_class));
+
     if (visual_class < 0 && visual_id < 0)
     {
         visualPtr = DefaultVisual(dpy, DefaultScreen(dpy));
+        warn("Choose_visual: Default visual is %s", Visual_class_name(visualPtr->c_class));
         if (visualPtr->c_class == TrueColor || visualPtr->c_class == DirectColor)
         {
             visual_class = PseudoColor;
@@ -290,6 +290,9 @@ static void Choose_visual(void)
     }
     else
         using_default = false;
+
+    warn("Choose_visual: #2: visual_class = %d, visual_id = %d", visual_class, visual_id);
+    warn("Choose_visual: #2: visual %s\n", Visual_class_name(visual_class));
 
     if (visual_class >= 0 || visual_id >= 0)
     {
@@ -340,11 +343,16 @@ static void Choose_visual(void)
             Get_colormap();
         }
     }
+
+    warn("Choose_visual: #3: visual_class = %d, visual_id = %d", visual_class, visual_id);
+    warn("Choose_visual: #3: visual %s\n", Visual_class_name(visual_class));
+
     if (visual_class < 0)
     {
         visualPtr = DefaultVisual(dpy, DefaultScreen(dpy));
         dispDepth = DefaultDepth(dpy, DefaultScreen(dpy));
         colormap = 0;
+        warn("Choose_visual: Default visual is %s", Visual_class_name(visualPtr->c_class));
     }
 }
 
@@ -399,13 +407,15 @@ static void Fill_colormap(void)
     unsigned long pixels[256];
     XColor mycolors[256];
 
-    if (colormap == 0 || colorSwitch != true)
+    if (colormap == 0 || false != true)
+    {
+        warn("Fill_colormap: returning early\n");
         return;
+    }
 
-    cells_needed = (clientOptions.maxColors == 16)  ? 256
-                   : (clientOptions.maxColors == 8) ? 64
-                                      : 16;
+    cells_needed = 256; // because of maxColors = 16
     max_fill = MAX(256, visualPtr->map_entries) - cells_needed;
+    warn("Fill_colormap: max_fill = %d\n", max_fill);
     if (max_fill <= 0)
         return;
 
@@ -451,31 +461,26 @@ int Colors_init(void)
 
     Choose_visual();
 
+    warn("Colors_init: Using visual %s\n", Visual_class_name(visualPtr->c_class));
+
     /*
      * Get misc. display info.
      */
-    if (visualPtr->c_class == StaticColor ||
-        visualPtr->c_class == TrueColor)
-        colorSwitch = false;
-
-    if (visualPtr->map_entries < 16)
-        colorSwitch = false;
-
-    if (colorSwitch)
     {
-        clientOptions.maxColors = (clientOptions.maxColors >= 16 && visualPtr->map_entries >= 256) ? 16
-                    : (clientOptions.maxColors >= 8 && visualPtr->map_entries >= 64) ? 8
-                                                                       : 4;
+        warn("Colors_init: maxColors 1: %d\n", clientOptions.maxColors);
+        warn("Colors_init: visualPtr->map_entries: %d\n", visualPtr->map_entries);
+        // maxColors = (maxColors >= 16 && visualPtr->map_entries >= 16) ? 16
+        //             : (maxColors >= 8 && visualPtr->map_entries >= 8) ? 8
+        //                                                               : 4;
+        clientOptions.maxColors = 16;
+        warn("Colors_init: maxColors 2: %d\n", clientOptions.maxColors);
     }
-    else
-    {
-        clientOptions.maxColors = (clientOptions.maxColors >= 16 && visualPtr->map_entries >= 16) ? 16
-                    : (clientOptions.maxColors >= 8 && visualPtr->map_entries >= 8) ? 8
-                                                                      : 4;
-    }
-    num_planes = (clientOptions.maxColors == 16)  ? 4
-                 : (clientOptions.maxColors == 8) ? 3
-                                    : 2;
+
+    // num_planes = (maxColors == 16)  ? 4
+    //              : (maxColors == 8) ? 3
+    //                                 : 2;
+    num_planes = 4;
+    warn("Colors_init: num_planes: %d\n", num_planes);
 
     if (Parse_colors(DefaultColormap(dpy, DefaultScreen(dpy))) == -1)
     {
@@ -483,54 +488,32 @@ int Colors_init(void)
         return -1;
     }
 
+    // warn("Colors_init: colormap: %d\n", colormap);
+
     if (colormap != 0)
         Fill_colormap();
 
-    /*
-     * Initialize the double buffering routine.
-     */
-    dbuf_state = nullptr;
-
-    if (multibuffer)
+    {
         dbuf_state = start_dbuff(dpy,
                                  (colormap != 0)
                                      ? colormap
                                      : DefaultColormap(dpy,
                                                        DefaultScreen(dpy)),
-                                 MULTIBUFFER,
+                                 PIXMAP_COPY,
                                  num_planes,
                                  colors);
-    if (dbuf_state == nullptr)
-        dbuf_state = start_dbuff(dpy,
-                                 (colormap != 0)
-                                     ? colormap
-                                     : DefaultColormap(dpy,
-                                                       DefaultScreen(dpy)),
-                                 ((colorSwitch) ? COLOR_SWITCH : PIXMAP_COPY),
-                                 num_planes,
-                                 colors);
+    }
     if (dbuf_state == nullptr && colormap == 0)
     {
-
         /*
          * Create a private colormap if we can't allocate enough colors.
          */
         Get_colormap();
         Fill_colormap();
 
-        /*
-         * Try to initialize the double buffering again.
-         */
-
-        if (multibuffer)
-            dbuf_state = start_dbuff(dpy, colormap, MULTIBUFFER, num_planes,
-                                     colors);
-
         if (dbuf_state == nullptr)
             dbuf_state = start_dbuff(dpy, colormap,
-                                     ((colorSwitch)
-                                          ? COLOR_SWITCH
-                                          : PIXMAP_COPY),
+                                     PIXMAP_COPY,
                                      num_planes,
                                      colors);
     }
@@ -545,31 +528,20 @@ int Colors_init(void)
 
     switch (dbuf_state->type)
     {
-    case COLOR_SWITCH:
-        printf("Using color switching\n");
-        break;
-
     case PIXMAP_COPY:
-        printf("Using pixmap copying\n");
+        warn("Using pixmap copying\n");
         break;
-
-    case MULTIBUFFER:
-#ifdef DBE
-        printf("Using double-buffering\n");
-        break;
-#else
-#ifdef MBX
-        printf("Using multi-buffering\n");
-        break;
-#endif
-#endif
 
     default:
         fatal("Unknown dbuf state %d.", dbuf_state->type);
     }
 
-    for (i = clientOptions.maxColors; i < MAX_COLORS; i++)
-        colors[i] = colors[i % clientOptions.maxColors];
+    // maxColors == MAX_COLORS, so this loop doesn't do anything
+    // for (i = maxColors; i < MAX_COLORS; i++)
+    //     colors[i] = colors[i % maxColors];
+
+    if (visualPtr != nullptr)
+        warn("Colors_init: visual class name: \"%s\"", Visual_class_name(visualPtr->c_class));
 
     Colors_init_radar_hack();
 
@@ -615,6 +587,16 @@ static void Colors_init_radar_hack(void)
 static int Colors_init_bitmap_colors(void)
 {
     int r = -1;
+
+    warn("Colors_init_bitmap_colors: visualPtr = %p", visualPtr);
+
+    if (visualPtr == nullptr)
+    {
+        warn("Colors_init_bitmap_colors: Need visual!");
+        return -1;
+    }
+
+    warn("Colors_init_bitmap_colors: visual class name: \"%s\"", Visual_class_name(visualPtr->c_class));
 
     switch (visualPtr->c_class)
     {
@@ -669,21 +651,16 @@ void Colors_init_style_colors(void)
  */
 int Colors_init_bitmaps(void)
 {
-    /* kps hack */
-    if (dbuf_state == nullptr)
-        return 0;
+    // if (dbuf_state == nullptr)
+    //     return 0;
 
-    if (dbuf_state->type == COLOR_SWITCH)
-    {
-        if (clientOptions.fullColor)
-        {
-            warn("Can't do texturedObjects if colorSwitch.");
-            clientOptions.fullColor = false;
-            clientOptions.texturedObjects = false;
-        }
-    }
+    if (visualPtr != nullptr)
+        warn("Colors_init_bitmaps: visual class name: \"%s\"", Visual_class_name(visualPtr->c_class));
+
     if (clientOptions.fullColor)
     {
+        // warn("=> Colors_init_bitmaps, calling Colors_init_bitmap_colors");
+
         if (Colors_init_bitmap_colors() == -1)
         {
             clientOptions.fullColor = false;
@@ -691,9 +668,15 @@ int Colors_init_bitmaps(void)
         }
     }
 
+    // warn("=> Colors_init_bitmaps, calling Colors_init_style_colors");
+
     Colors_init_style_colors();
 
-    return (clientOptions.fullColor) ? 0 : -1;
+    int retval = (clientOptions.fullColor) ? 0 : -1;
+
+    // warn("=> Colors_init_bitmaps, returning %d", retval);
+
+    return retval;
 }
 
 /*
@@ -805,12 +788,11 @@ static int Colors_init_color_cube(void)
                              &color_cube->pixels[0],
                              (unsigned)n) == False)
         {
-            /*printf("Could not alloc %d colors for RGB cube\n", n);*/
+            /*warn("Could not alloc %d colors for RGB cube\n", n);*/
             continue;
         }
 
-        printf("Got %d colors for a %d*%d*%d RGB cube\n",
-               n, r, g, b);
+        printf("Got %d colors for a %d*%d*%d RGB cube\n", n, r, g, b);
 
         color_cube->mustfree = 1;
 
@@ -875,12 +857,12 @@ static int Colors_init_true_color(void)
           visualPtr->blue_mask) != 0))
     {
 
-        printf("Your visual \"%s\" has weird characteristics:\n",
-               Visual_class_name(visualPtr->c_class));
-        printf("\tred mask 0x%06lx, green mask 0x%06lx, blue mask 0x%06lx,\n",
-               visualPtr->red_mask, visualPtr->green_mask, visualPtr->blue_mask);
-        printf("\toverlap mask 0x%06lx\n",
-               visualPtr->red_mask & visualPtr->green_mask & visualPtr->blue_mask);
+        warn("Your visual \"%s\" has weird characteristics:\n",
+             Visual_class_name(visualPtr->c_class));
+        warn("\tred mask 0x%06lx, green mask 0x%06lx, blue mask 0x%06lx,\n",
+             visualPtr->red_mask, visualPtr->green_mask, visualPtr->blue_mask);
+        warn("\toverlap mask 0x%06lx\n",
+             visualPtr->red_mask & visualPtr->green_mask & visualPtr->blue_mask);
         return -1;
     }
 
@@ -1046,6 +1028,7 @@ void Colors_debug(void)
  * of "colors[]" indices stored by "spark_color[]".
  * Initialize "num_spark_colors".
  */
+// TODO: with "fullColor" calculate some nice spark colors
 void Init_spark_colors(void)
 {
     char buf[MSG_LEN];
@@ -1087,27 +1070,26 @@ void Init_spark_colors(void)
                      ((size_t)(dst - buf) < (sizeof(buf) - 1)));
             *dst = '\0';
             src--;
-            if (sscanf(buf, "%u", &col) == 1)
+
+            int ret = sscanf(buf, "%u", &col);
+            debugprint("buf %s, col %d, ret %d", buf, col, ret);
+            if (ret == 1)
             {
                 if (col < (unsigned)clientOptions.maxColors)
+                {
+                    debugprint("col < maxcolors: %d < %d", col, clientOptions.maxColors);
                     spark_color[num_spark_colors++] = col;
+                }
             }
         }
     }
+    debugprint("num_spark_colors: %d", num_spark_colors);
     if (num_spark_colors == 0)
     {
-        if (clientOptions.maxColors <= 8)
-        {
-            /* 3 colors ranging from 5 up to 7 */
-            for (i = 5; i < clientOptions.maxColors; i++)
-                spark_color[num_spark_colors++] = i;
-        }
-        else
-        {
-            /* 7 colors ranging from 5 till 11 */
-            for (i = 5; i < 12; i++)
-                spark_color[num_spark_colors++] = i;
-        }
+        /* 7 colors ranging from 5 till 11 */
+        for (i = 5; i < 12; i++)
+            spark_color[num_spark_colors++] = i;
+
         /* default spark colors always include RED. */
         spark_color[num_spark_colors++] = RED;
     }
@@ -1123,19 +1105,6 @@ static bool Set_sparkColors(xp_option_t *opt, const char *val)
     return true;
 }
 
-static bool Set_maxColors(xp_option_t *opt, int val)
-{
-    if (val == 4 || val == 8)
-    {
-        warn("Values 4 or 8 for maxColors are not actively "
-             "supported. Use at own risk.");
-        clientOptions.maxColors = val;
-    }
-    else
-        clientOptions.maxColors = MAX_COLORS;
-    return true;
-}
-
 static bool Set_color(xp_option_t *opt, const char *val)
 {
     char *buf = (char *)Option_get_private_data(opt);
@@ -1148,17 +1117,6 @@ static bool Set_color(xp_option_t *opt, const char *val)
 }
 
 static xp_option_t color_options[] = {
-
-    XP_INT_OPTION(
-        "maxColors",
-        MAX_COLORS,
-        4,
-        MAX_COLORS,
-        &clientOptions.maxColors,
-        Set_maxColors,
-        XP_OPTFLAG_DEFAULT,
-        "The number of colors to use.\n"
-        "Use value 16. Other values are not actively supported.\n"),
 
     /* 16 user definable color values */
     XP_CONST_CHAR_STAR_OPTION(

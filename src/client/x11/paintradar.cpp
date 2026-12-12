@@ -173,13 +173,15 @@ static void Paint_objects_radar(void)
         int rs = radarObject.size;
         unsigned s = (rs <= 0 ? 1 : radarObject.size);
 
+        if (s <= 0)
+            s = 1;        
+
+        /* draw players from the same team in a different color. */
+
         color = WHITE;
         if (radarObject.type == RadarFriend)
         {
-            if (clientOptions.maxColors > 4)
-                color = 4;
-            else if (!colorSwitch)
-                color = RED;
+            color = 4;
         }
         XSetForeground(dpy, radarGC, colors[color].pixel);
         x = radarObject.x - s / 2 - slidingradar_x;
