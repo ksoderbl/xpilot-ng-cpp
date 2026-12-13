@@ -82,10 +82,6 @@ static bool Player_lock_allowed(Player *pl, Player *lock_pl)
     if (lock_pl == nullptr || pl->id == lock_pl->id)
         return false;
 
-    /* Spectators can watch freely */
-    if (pl->rectype == 2)
-        return true;
-
     /* if we are actively playing then we can lock since we are not viewing. */
     if (Player_is_active(pl))
         return true;
@@ -300,9 +296,6 @@ static void Player_change_home(Player *pl)
         if (pl_i->conn != nullptr)
             Send_base(pl_i->conn, pl->id, pl->home_base->ind);
     }
-    for (i = 0; i < NumSpectators; i++)
-        Send_base(Player_by_index(i + spectatorStart)->conn,
-                  pl->id, pl->home_base->ind);
 
     if (pl2)
     {
@@ -313,9 +306,6 @@ static void Player_change_home(Player *pl)
             if (pl_i->conn != nullptr)
                 Send_base(pl_i->conn, pl2->id, pl2->home_base->ind);
         }
-        for (i = 0; i < NumSpectators; i++)
-            Send_base(Player_by_index(i + spectatorStart)->conn,
-                      pl2->id, pl2->home_base->ind);
     }
 }
 
@@ -560,13 +550,6 @@ void Pause_player(Player *pl, bool on)
                     Send_base(pl_i->conn, NO_ID, pl->home_base->ind);
                     Send_team(pl_i->conn, pl->id, 0);
                 }
-            }
-            for (i = spectatorStart; i < spectatorStart + NumSpectators; i++)
-            {
-                Player *pl_i = Player_by_index(i);
-
-                Send_base(pl_i->conn, NO_ID, pl->home_base->ind);
-                Send_team(pl_i->conn, pl->id, 0);
             }
             pl->home_base = nullptr;
         }

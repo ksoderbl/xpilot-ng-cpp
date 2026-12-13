@@ -61,7 +61,6 @@
 #include "portability.h"
 #include "connection.h"
 #include "robot.h"
-#include "srecord.h"
 
 /*
  * Global variables
@@ -918,7 +917,7 @@ static int Queue_player(char *user, char *nick, char *disp, int team,
     NumQueuedPlayers = num_queued;
     if (NumQueuedPlayers >= MaxQueuedPlayers)
         return E_GAME_FULL;
-    if (game_lock && !rplayback && !options.baselessPausing)
+    if (game_lock && !options.baselessPausing)
         return E_GAME_LOCKED;
     if (Check_max_clients_per_IP(addr))
         return E_GAME_LOCKED;

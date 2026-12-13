@@ -41,7 +41,6 @@
 #include "metaserver.h"
 #include "server.h"
 #include "serverrules.h"
-#include "srecord.h"
 
 #include "xpconfig.h"
 #include "serverconst.h"
@@ -2963,39 +2962,6 @@ static option_desc opts[] = {
      "(If baselessPausing is off, more than bases cannot enter.)\n"
      "During game, cannot be set higher than the starting value.\n",
      OPT_ORIGIN_ANY | OPT_VISIBLE},
-    {"recordMode",
-     "recordMode",
-     "0",
-     &options.recordMode,
-     valInt,
-     Init_recording,
-     "If this is set to 1 when the server starts, the game is saved\n"
-     "in the file specified by recordFileName. If set to 2 at startup,\n"
-     "the server replays the recorded game. Joining players are\n"
-     "spectators who can watch the recorded game from anyone's\n"
-     "viewpoint. Can be set to 0 in the middle of a game to stop"
-     "recording.\n",
-     OPT_COMMAND | OPT_DEFAULTS},
-    {"recordFileName",
-     "recordFile",
-     nullptr,
-     &options.recordFileName,
-     valString,
-     tuner_none,
-     "Name of the file where server recordings are saved.\n",
-     OPT_COMMAND | OPT_DEFAULTS},
-    {"recordFlushInterval",
-     "recordWait",
-     "0",
-     &options.recordFlushInterval,
-     valInt,
-     tuner_dummy,
-     "If set to a nonzero value x, the server will flush all recording\n"
-     "data in memory to the record file at least once every x seconds.\n"
-     "This is useful if you want to replay the game on another server\n"
-     "while it is still being played. There is a small overhead\n"
-     "(some dozens of bytes extra recording file size) for each flush.\n",
-     OPT_ORIGIN_ANY | OPT_VISIBLE},
     {"constantScoring",
      "constantScoring",
      "false",
@@ -3338,14 +3304,7 @@ void Check_playerlimit(void)
     world_t *world = &theWorld;
 
     if (options.playerLimit == 0)
-        options.playerLimit = Num_bases(world) + 10;
-
-    if (options.playerLimit_orig == 0)
-        options.playerLimit_orig = MAX(options.playerLimit,
-                                       Num_bases(world) + 10);
-
-    if (options.playerLimit > options.playerLimit_orig)
-        options.playerLimit = options.playerLimit_orig;
+        options.playerLimit = Num_bases(world);
 }
 
 static void Check_baseless(void)

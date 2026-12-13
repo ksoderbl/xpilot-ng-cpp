@@ -195,16 +195,10 @@ void Pick_startpos(Player *pl)
         pl->home_base = Base_by_index(world, i);
         if (ind < NumPlayers)
         {
-            for (i = 0; i < spectatorStart + NumSpectators; i++)
+            for (i = 0; i < NumPlayers; i++)
             {
-                Player *pl_i;
+                Player *pl_i = Player_by_index(i);
 
-                if (i == NumPlayers)
-                {
-                    i = spectatorStart - 1;
-                    continue;
-                }
-                pl_i = Player_by_index(i);
                 if (pl_i->conn != nullptr)
                     Send_base(pl_i->conn, pl->id, pl->home_base->ind);
             }
@@ -703,9 +697,6 @@ void Update_score_table(void)
                     Send_score(pl_i->conn, pl->id, Get_Score(pl), pl->pl_life,
                                pl->mychar, pl->alliance);
             }
-            for (int i = 0; i < NumSpectators; i++)
-                Send_score(Player_by_index(i + spectatorStart)->conn, pl->id,
-                           Get_Score(pl), pl->pl_life, pl->mychar, pl->alliance);
         }
         if (Timing(world))
         {
@@ -1636,40 +1627,8 @@ void Delete_player(Player *pl)
         }
     }
 
-    for (i = NumSpectators - 1; i >= 0; i--)
-        Send_leave(Player_by_index(i + spectatorStart)->conn, id);
-
     GetIndArray[id] = NO_IND;
     release_ID(id);
-}
-
-void Add_spectator(Player *pl)
-{
-    pl->home_base = nullptr;
-    pl->team = 0;
-    GetIndArray[pl->id] = spectatorStart + NumSpectators;
-    Player_set_score(pl, -6666);
-    Player_set_mychar(pl, 'S');
-    NumSpectators++;
-}
-
-void Delete_spectator(Player *pl)
-{
-    int i, ind = GetInd(pl->id);
-
-    NumSpectators--;
-    /* Swap leaver last */
-    pl = Player_by_index(spectatorStart + NumSpectators);
-    PlayersArray[spectatorStart + NumSpectators] = Player_by_index(ind);
-    PlayersArray[ind] = pl;
-    pl = Player_by_index(spectatorStart + NumSpectators);
-
-    GetIndArray[Player_by_index(ind)->id] = ind;
-    GetIndArray[pl->id] = spectatorStart + NumSpectators;
-
-    Free_ship_shape(pl->ship);
-    for (i = NumSpectators - 1; i >= 0; i--)
-        Send_leave(Player_by_index(i + spectatorStart)->conn, pl->id);
 }
 
 void Detach_ball(Player *pl, ballobject_t *ball)

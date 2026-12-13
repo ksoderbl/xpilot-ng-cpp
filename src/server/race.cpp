@@ -343,15 +343,8 @@ void Race_game_over(void)
             if (pl->home_base->ind != i)
             {
                 pl->home_base = Base_by_index(world, i);
-                for (j = 0; j < spectatorStart + NumSpectators; j++)
+                for (j = 0; j < NumPlayers; j++)
                 {
-                    if (j == NumPlayers)
-                    {
-                        if (NumSpectators)
-                            j = spectatorStart;
-                        else
-                            break;
-                    }
                     if (Player_by_index(j)->conn != nullptr)
                         Send_base(Player_by_index(j)->conn,
                                   pl->id, pl->home_base->ind);

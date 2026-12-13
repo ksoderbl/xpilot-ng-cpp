@@ -306,7 +306,6 @@ public:
     int player_fps; /* FPS that this player can do */
     int maxturnsps; /* turns per second limit */
 
-    int rectype; /* normal, saved or spectator */
     struct ranknode *rank;
 
     double pauseTime; /* seconds player has paused */
@@ -710,8 +709,6 @@ void Reset_all_players(void);
 void Check_team_members(int);
 void Compute_game_status(void);
 void Delete_player(Player *pl);
-void Add_spectator(Player *pl);
-void Delete_spectator(Player *pl);
 void Detach_ball(Player *pl, ballobject_t *ball);
 void Kill_player(Player *pl, bool add_rank_death);
 void Player_death_reset(Player *pl, bool add_rank_death);

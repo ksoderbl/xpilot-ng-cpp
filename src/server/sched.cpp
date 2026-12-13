@@ -44,7 +44,6 @@
 #include "types.h"
 #include "sched.h"
 #include "server.h"
-#include "srecord.h"
 
 #define NUM_SELECT_FD ((int)sizeof(int) * 8)
 
@@ -56,7 +55,6 @@ struct io_handler
 };
 
 static struct io_handler input_handlers[NUM_SELECT_FD];
-static struct io_handler record_handlers[NUM_SELECT_FD];
 static fd_set input_mask;
 int max_fd, min_fd;
 static int input_inited = false;
@@ -76,15 +74,7 @@ static void io_dummy(int fd, void *arg)
 void install_input(void (*func)(int, void *), int fd, void *arg)
 {
     int i;
-    static struct io_handler *handlers;
-
-    if (playback)
-    {
-        handlers = record_handlers;
-        fd += min_fd;
-    }
-    else
-        handlers = input_handlers;
+    static struct io_handler *handlers = input_handlers;
 
     if (input_inited == false)
     {
@@ -100,12 +90,12 @@ void install_input(void (*func)(int, void *), int fd, void *arg)
         }
     }
     /* IFWINDOWS(printf("install_input: fd %d min_fd=%d\n", fd, min_fd)); */
-    if (!playback && (fd < min_fd || fd >= min_fd + NUM_SELECT_FD))
+    if (fd < min_fd || fd >= min_fd + NUM_SELECT_FD)
     {
         error("install illegal input handler fd %d (%d)", fd, min_fd);
         exit(1);
     }
-    if (!playback && FD_ISSET(fd, &input_mask))
+    if (FD_ISSET(fd, &input_mask))
     {
         error("input handler %d busy", fd);
         exit(1);
@@ -113,50 +103,38 @@ void install_input(void (*func)(int, void *), int fd, void *arg)
     handlers[fd - min_fd].fd = fd;
     handlers[fd - min_fd].func = func;
     handlers[fd - min_fd].arg = arg;
-    if (playback)
-        return;
+
     FD_SET(fd, &input_mask);
     if (fd > max_fd)
-    {
         max_fd = fd;
-    }
 }
 
 void remove_input(int fd)
 {
-    if (!playback)
+    if (fd < min_fd || fd >= min_fd + NUM_SELECT_FD)
     {
-        if (fd < min_fd || fd >= min_fd + NUM_SELECT_FD)
+        error("remove illegal input handler fd %d (%d)", fd, min_fd);
+        exit(1);
+    }
+    if (FD_ISSET(fd, &input_mask))
+    {
+        input_handlers[fd - min_fd].fd = -1;
+        input_handlers[fd - min_fd].func = io_dummy;
+        input_handlers[fd - min_fd].arg = 0;
+        FD_CLR(fd, &input_mask);
+        if (fd == max_fd)
         {
-            error("remove illegal input handler fd %d (%d)", fd, min_fd);
-            exit(1);
-        }
-        if (FD_ISSET(fd, &input_mask) || playback)
-        {
-            input_handlers[fd - min_fd].fd = -1;
-            input_handlers[fd - min_fd].func = io_dummy;
-            input_handlers[fd - min_fd].arg = 0;
-            FD_CLR(fd, &input_mask);
-            if (fd == max_fd)
+            int i = fd;
+            max_fd = -1;
+            while (--i >= min_fd)
             {
-                int i = fd;
-                max_fd = -1;
-                while (--i >= min_fd)
+                if (FD_ISSET(i, &input_mask))
                 {
-                    if (FD_ISSET(i, &input_mask))
-                    {
-                        max_fd = i;
-                        break;
-                    }
+                    max_fd = i;
+                    break;
                 }
             }
         }
-    }
-    else
-    {
-        record_handlers[fd].fd = -1;
-        record_handlers[fd].func = io_dummy;
-        record_handlers[fd].arg = 0;
     }
 }
 
@@ -445,8 +423,6 @@ void sched(void)
     int i, n, io_todo = 3;
     struct timeval tv, *tvp = &tv;
 
-    playback = rplayback;
-
     if (sched_running)
         dumpcore("sched already running");
     else
@@ -463,26 +439,6 @@ void sched(void)
         {
             io_todo = 1 + (timer_ticks - timers_used);
             tvp = &tv;
-            if (playback)
-            {
-                while (*playback_sched)
-                {
-                    if (*playback_sched == 127)
-                    {
-                        playback_sched++;
-                        Get_recording_data();
-                    }
-                    else
-                    {
-                        struct io_handler *ioh;
-                        ioh = &record_handlers[*playback_sched++ - 1];
-                        (*(ioh->func))(ioh->fd, ioh->arg);
-                    }
-                }
-                playback_sched++;
-            }
-            else if (record)
-                *playback_sched++ = 0;
 
             if (timer_handler)
                 (*timer_handler)();
@@ -502,7 +458,6 @@ void sched(void)
         {
             fd_set readmask;
             readmask = input_mask;
-            Handle_recording_buffers();
             n = select(max_fd + 1, &readmask, 0, 0, tvp);
             if (n <= 0)
             {
@@ -518,21 +473,8 @@ void sched(void)
                     {
                         struct io_handler *ioh;
 
-                        record = playback = 0;
-                        if (rrecord && (i - min_fd > 0))
-                        {
-                            if (i - min_fd + 1 > 126)
-                            { /* 127 reserved */
-                                warn("recording: this shouldn't happen");
-                                exit(1);
-                            }
-                            *playback_sched++ = i - min_fd + 1;
-                            record = 1;
-                        }
                         ioh = &input_handlers[i - min_fd];
                         (*(ioh->func))(ioh->fd, ioh->arg);
-                        record = rrecord;
-                        playback = rplayback;
                         if (--n == 0)
                             break;
                     }

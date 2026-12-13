@@ -539,15 +539,6 @@ void Tank_handle_detach(Player *pl)
                        tank->pl_life, tank->mychar, tank->alliance);
         }
     }
-
-    for (i = 0; i < NumSpectators - 1; i++)
-    {
-        Player *pl_i = Player_by_index(i + spectatorStart);
-
-        Send_player(pl_i->conn, tank->id);
-        Send_score(pl_i->conn, tank->id, tank->score,
-                   tank->pl_life, tank->mychar, tank->alliance);
-    }
 }
 
 /****************************

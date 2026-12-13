@@ -69,10 +69,8 @@
 #include "xperror.h"
 #include "portability.h"
 #include "server.h"
-// #include "walls1.h"
 #include "rank.h"
 #include "teamcup.h"
-#include "srecord.h"
 
 #include "target.h"
 #include "walls2.h"
@@ -83,9 +81,7 @@
  */
 int NumPlayers = 0;
 int NumAlliances = 0;
-int NumSpectators = 0;
 int NumOperators = 0;
-int spectatorStart;
 server_t Server;
 char *serverAddr;
 int ShutdownServer = -1;
@@ -155,7 +151,6 @@ int main(int argc, char **argv)
     if (!Parser(argc, argv))
         exit(1);
 
-    Init_recording();
     /* Lock the server into memory */
     plock_server(options.pLockServer);
 
@@ -164,8 +159,7 @@ int main(int argc, char **argv)
     Walls_init2();
 
     /* Allocate memory for players, shots and messages */
-    Alloc_players(Num_bases(world) + MAX_PSEUDO_PLAYERS + MAX_SPECTATORS);
-    spectatorStart = Num_bases(world) + MAX_PSEUDO_PLAYERS;
+    Alloc_players(Num_bases(world) + MAX_PSEUDO_PLAYERS);
     Alloc_shots(MAX_TOTAL_SHOTS);
     Alloc_cells();
 
@@ -313,36 +307,7 @@ void Main_loop(void)
         }
     }
 
-    playback = record = 0;
     Queue_loop();
-    playback = rplayback;
-    record = rrecord;
-
-    if (playback && (*playback_ei == main_loops))
-    {
-        char *a, *b, *c, *d, *e;
-        int i;
-        unsigned j;
-        a = playback_es;
-        while (*playback_es++)
-            ;
-        b = playback_es;
-        while (*playback_es++)
-            ;
-        c = playback_es;
-        while (*playback_es++)
-            ;
-        d = playback_es;
-        while (*playback_es++)
-            ;
-        e = playback_es;
-        while (*playback_es++)
-            ;
-        playback_ei++;
-        i = *playback_ei++;
-        j = *playback_ei++;
-        Setup_connection(a, b, c, i, d, e, j);
-    }
 
     gettimeofday(&tv2, nullptr);
     t1 = timeval_to_seconds(&tv1);
@@ -361,8 +326,6 @@ void End_game(void)
     if (termsig != 0)
         warn("Terminating on signal %d", termsig);
 
-    record = rrecord;
-    playback = rplayback; /* Could be called from signal handler */
     if (ShutdownServer == 0)
     {
         warn("Shutting down...");
@@ -380,21 +343,6 @@ void End_game(void)
             Delete_player(pl);
         else
             Destroy_connection(pl->conn, msg);
-    }
-
-    record = playback = 0;
-    while (NumSpectators > 0)
-    {
-        pl = Player_by_index(spectatorStart + NumSpectators - 1);
-        Destroy_connection(pl->conn, msg);
-    }
-    record = rrecord;
-    playback = rplayback;
-
-    if (options.recordMode != 0)
-    {
-        options.recordMode = 0;
-        Init_recording();
     }
 
     /* Tell meta server that we are gone. */

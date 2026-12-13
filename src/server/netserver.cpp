@@ -144,8 +144,6 @@
 #include "score.h"
 // #include "polygon.h"
 #include "rank.h"
-#include "srecord.h"
-#include "recwrap.h"
 #include "walls2.h"
 
 static int Init_setup(void);
@@ -362,6 +360,8 @@ static void Init_receive(void)
  */
 int Setup_net_server(void)
 {
+    world_t *world = &theWorld;
+
     Init_receive();
 
     if (Init_setup() == -1)
@@ -372,8 +372,8 @@ int Setup_net_server(void)
      * the select(2) call minus those for stdin, stdout, stderr,
      * the contact socket, and the socket for the resolver library routines.
      */
-    max_connections = MIN((int)MAX_SELECT_FD - 5,
-                          options.playerLimit_orig + MAX_SPECTATORS * !!rplayback);
+    max_connections = MIN(MAX_SELECT_FD - 5, Num_bases(world));
+
     connections.resize(max_connections);
 
     return 0;
@@ -443,10 +443,10 @@ void Destroy_connection(Connection *connp, const char *reason)
     pkt[0] = PKT_QUIT;
     strlcpy(&pkt[1], reason, sizeof(pkt) - 1);
     len = strlen(pkt) + 1;
-    if (sock_writeRec(sock, pkt, len) != len)
+    if (sock_write(sock, pkt, len) != len)
     {
-        sock_get_errorRec(sock);
-        sock_writeRec(sock, pkt, len);
+        sock_get_error(sock);
+        sock_write(sock, pkt, len);
     }
     printf("%s Goodbye %s=%s@%s|%s (\"%s\")\n",
            showtime(),
@@ -466,10 +466,7 @@ void Destroy_connection(Connection *connp, const char *reason)
         connp->id = NO_ID;
         pl = Player_by_id(id);
         pl->conn = nullptr;
-        if (pl->rectype != 2)
-            Delete_player(pl);
-        else
-            Delete_spectator(pl);
+        Delete_player(pl);
     }
 
     connp->user.clear();
@@ -484,12 +481,12 @@ void Destroy_connection(Connection *connp, const char *reason)
 
     num_logouts++;
 
-    if (sock_writeRec(sock, pkt, len) != len)
+    if (sock_write(sock, pkt, len) != len)
     {
-        sock_get_errorRec(sock);
-        sock_writeRec(sock, pkt, len);
+        sock_get_error(sock);
+        sock_write(sock, pkt, len);
     }
-    sock_closeRec(sock);
+    sock_close(sock);
 
     memset(connp, 0, sizeof(*connp));
 }
@@ -696,37 +693,8 @@ int Setup_connection(char *user, char *nick, char *dpy, int team,
     sock_t sock;
     Connection *connp;
 
-    if (rrecord)
-    {
-        *playback_ei++ = main_loops;
-        strcpy(playback_es, user);
-        while (*playback_es++)
-            ;
-        strcpy(playback_es, nick);
-        while (*playback_es++)
-            ;
-        strcpy(playback_es, dpy);
-        while (*playback_es++)
-            ;
-        *playback_ei++ = team;
-        strcpy(playback_es, addr);
-        while (*playback_es++)
-            ;
-        strcpy(playback_es, host);
-        while (*playback_es++)
-            ;
-        *playback_ei++ = version;
-    }
-
     for (i = 0; i < max_connections; i++)
     {
-        if (playback)
-        {
-            if (i >= options.playerLimit_orig)
-                break;
-        }
-        else if (rplayback && i < options.playerLimit_orig)
-            continue;
         connp = &connections[i];
         if (connp->state == CONN_FREE)
         {
@@ -761,22 +729,8 @@ int Setup_connection(char *user, char *nick, char *dpy, int team,
     }
     connp = &connections[free_conn_index];
 
-    if (!playback)
-    {
-        Create_client_socket(&sock, &my_port);
-        if (rrecord)
-        {
-            *playback_ei++ = sock.fd - min_fd;
-            *playback_ei++ = my_port;
-        }
-    }
-    else
-    {
-        sock_init(&sock);
-        sock.flags |= SOCK_FLAG_UDP;
-        sock.fd = *playback_ei++;
-        my_port = *playback_ei++;
-    }
+    Create_client_socket(&sock, &my_port);
+
     if (sock.fd == -1)
         return -1;
 
@@ -850,7 +804,6 @@ int Setup_connection(char *user, char *nick, char *dpy, int team,
     connp->debris_colors = 0;
     connp->spark_rand = DEF_SPARK_RAND;
     connp->last_mouse_pos = 0;
-    connp->rectype = rplayback ? 2 - playback : 0;
     Conn_set_state(connp, CONN_LISTENING, CONN_FREE);
     if (connp->w.buf == nullptr ||
         connp->r.buf == nullptr ||
@@ -883,7 +836,7 @@ static int Handle_listening(Connection *connp)
     }
     Sockbuf_clear(&connp->r);
     errno = 0;
-    n = sock_receive_anyRec(&connp->r.sock, connp->r.buf, connp->r.size);
+    n = sock_receive_any(&connp->r.sock, connp->r.buf, connp->r.size);
     if (n <= 0)
     {
         if (n == 0 || errno == EWOULDBLOCK || errno == EAGAIN)
@@ -893,8 +846,8 @@ static int Handle_listening(Connection *connp)
         return n;
     }
     connp->r.len = n;
-    connp->his_port = sock_get_last_portRec(&connp->r.sock);
-    if (sock_connectRec(&connp->w.sock, connp->addr, connp->his_port) == -1)
+    connp->his_port = sock_get_last_port(&connp->r.sock);
+    if (sock_connect(&connp->w.sock, connp->addr, connp->his_port) == -1)
     {
         error("Cannot connect datagram socket (%s,%d,%d,%d,%d)",
               connp->addr.c_str(), connp->his_port,
@@ -908,7 +861,7 @@ static int Handle_listening(Connection *connp)
             return -1;
         }
         errno = 0;
-        if (sock_connectRec(&connp->w.sock, connp->addr, connp->his_port) == -1)
+        if (sock_connect(&connp->w.sock, connp->addr, connp->his_port) == -1)
         {
             error("Still cannot connect datagram socket (%s,%d,%d,%d,%d)",
                   connp->addr.c_str(), connp->his_port,
@@ -1036,7 +989,7 @@ static int Handle_setup(Connection *connp)
         if (len > S->setup_size - connp->setup)
             len = S->setup_size - connp->setup;
         buf = (char *)S;
-        if (Sockbuf_writeRec(&connp->c, &buf[connp->setup], len) != len)
+        if (Sockbuf_write(&connp->c, &buf[connp->setup], len) != len)
         {
             Destroy_connection(connp, "sockbuf write setup error");
             return -1;
@@ -1160,23 +1113,12 @@ static int Handle_login(Connection *connp, char *errmsg, size_t errsize)
         }
     }
 
-    if (connp->rectype < 2)
+    if (!Init_player(NumPlayers, connp->ship, PL_TYPE_HUMAN))
     {
-        if (!Init_player(NumPlayers, connp->ship, PL_TYPE_HUMAN))
-        {
-            strlcpy(errmsg, "Init_player failed: no free ID", errsize);
-            return -1;
-        }
-        pl = Player_by_index(NumPlayers);
+        strlcpy(errmsg, "Init_player failed: no free ID", errsize);
+        return -1;
     }
-    else
-    {
-        if (!Init_player(spectatorStart + NumSpectators,
-                         connp->ship, PL_TYPE_HUMAN))
-            return -1;
-        pl = Player_by_index(spectatorStart + NumSpectators);
-    }
-    pl->rectype = connp->rectype;
+    pl = Player_by_index(NumPlayers);
 
     pl->name = connp->nick;
     pl->username = connp->user;
@@ -1189,34 +1131,26 @@ static int Handle_login(Connection *connp, char *errmsg, size_t errsize)
     pl->team = connp->team;
     pl->version = connp->version;
 
-    if (pl->rectype < 2)
+    if (Team_play(world) && pl->team == TEAM_NOT_SET)
     {
-        if (Team_play(world) && pl->team == TEAM_NOT_SET)
-        {
-            Player_set_state(pl, PL_STATE_PAUSED);
-            pl->home_base = nullptr;
-            pl->team = 0;
-        }
-        else
-        {
-            Pick_startpos(pl);
-            Go_home(pl);
-        }
-        Rank_get_saved_score(pl);
-        if (pl->team != TEAM_NOT_SET && pl->home_base != nullptr)
-        {
-            team_t *teamp = Team_by_index(world, pl->team);
-
-            teamp->NumMembers++;
-        }
-        NumPlayers++;
-        request_ID();
+        Player_set_state(pl, PL_STATE_PAUSED);
+        pl->home_base = nullptr;
+        pl->team = 0;
     }
     else
     {
-        pl->id = NUM_IDS + 1 + connp->ind - spectatorStart;
-        Add_spectator(pl);
+        Pick_startpos(pl);
+        Go_home(pl);
     }
+    Rank_get_saved_score(pl);
+    if (pl->team != TEAM_NOT_SET && pl->home_base != nullptr)
+    {
+        team_t *teamp = Team_by_index(world, pl->team);
+
+        teamp->NumMembers++;
+    }
+    NumPlayers++;
+    request_ID();
 
     connp->id = pl->id;
     pl->conn = connp;
@@ -1232,12 +1166,8 @@ static int Handle_login(Connection *connp, char *errmsg, size_t errsize)
         return -1;
     }
 
-    if (pl->rectype < 2)
-        printf("%s %s (%d) starts at startpos %d.\n", showtime(),
-               pl->name.c_str(), NumPlayers, pl->home_base ? pl->home_base->ind : -1);
-    else
-        printf("%s spectator %s (%d) starts.\n", showtime(), pl->name.c_str(),
-               NumSpectators);
+    printf("%s %s (%d) starts at startpos %d.\n", showtime(),
+            pl->name.c_str(), NumPlayers, pl->home_base ? pl->home_base->ind : -1);
 
     /*
      * Tell him about himself first.
@@ -1250,18 +1180,10 @@ static int Handle_login(Connection *connp, char *errmsg, size_t errsize)
     /*
      * And tell him about all the others.
      */
-    for (i = 0; i < spectatorStart + NumSpectators - 1; i++)
+    for (i = 0; i < NumPlayers - 1; i++)
     {
-        Player *pl_i;
+        Player *pl_i = Player_by_index(i);
 
-        if (i == NumPlayers - 1 && pl->rectype != 2)
-            break;
-        if (i == NumPlayers)
-        {
-            i = spectatorStart - 1;
-            continue;
-        }
-        pl_i = Player_by_index(i);
         Send_player(pl->conn, pl_i->id);
         Send_score(pl->conn, pl_i->id, Get_Score(pl_i),
                    pl_i->pl_life, pl_i->mychar, pl_i->alliance);
@@ -1271,18 +1193,10 @@ static int Handle_login(Connection *connp, char *errmsg, size_t errsize)
     /*
      * And tell all the others about him.
      */
-    for (i = 0; i < spectatorStart + NumSpectators - 1; i++)
+    for (i = 0; i < NumPlayers - 1; i++)
     {
-        Player *pl_i;
+        Player *pl_i = Player_by_index(i);
 
-        if (i == NumPlayers - 1)
-        {
-            i = spectatorStart - 1;
-            continue;
-        }
-        pl_i = Player_by_index(i);
-        if (pl_i->rectype == 1 && pl->rectype == 2)
-            continue;
         if (pl_i->conn != nullptr)
         {
             Send_player(pl_i->conn, pl->id);
@@ -1293,19 +1207,16 @@ static int Handle_login(Connection *connp, char *errmsg, size_t errsize)
         }
     }
 
-    if (pl->rectype < 2)
-    {
-        if (NumPlayers == 1)
-            Set_message_f("Welcome to \"%s\", made by %s.",
-                          world->name, world->author);
-        else if (Team_play(world))
-            Set_message_f("%s (%s, team %d) has entered \"%s\", made by %s.",
-                          pl->name.c_str(), pl->username.c_str(), pl->team,
-                          world->name, world->author);
-        else
-            Set_message_f("%s (%s) has entered \"%s\", made by %s.",
-                          pl->name.c_str(), pl->username.c_str(), world->name, world->author);
-    }
+    if (NumPlayers == 1)
+        Set_message_f("Welcome to \"%s\", made by %s.",
+                        world->name, world->author);
+    else if (Team_play(world))
+        Set_message_f("%s (%s, team %d) has entered \"%s\", made by %s.",
+                        pl->name.c_str(), pl->username.c_str(), pl->team,
+                        world->name, world->author);
+    else
+        Set_message_f("%s (%s) has entered \"%s\", made by %s.",
+                        pl->name.c_str(), pl->username.c_str(), world->name, world->author);
 
     if (options.greeting)
         Set_player_message_f(pl, "%s [*Server greeting*]", options.greeting);
@@ -1426,10 +1337,6 @@ static int Handle_login(Connection *connp, char *errmsg, size_t errsize)
  * Some functions may process requests from clients being
  * in different states.
  */
-static int bytes[256];
-static int bytes2;
-int recSpecial;
-
 static void Handle_input(int fd, void *arg)
 {
     Connection *connp = (Connection *)arg;
@@ -1458,37 +1365,10 @@ static void Handle_input(int fd, void *arg)
 
     Sockbuf_clear(&connp->r);
 
-    if (!recOpt || (!record && !playback))
+    if (Sockbuf_read(&connp->r) == -1)
     {
-        if (Sockbuf_readRec(&connp->r) == -1)
-        {
-            Destroy_connection(connp, "input error");
-            return;
-        }
-    }
-    else if (record)
-    {
-        if (Sockbuf_read(&connp->r) == -1)
-        {
-            Destroy_connection(connp, "input error");
-            *playback_shorts++ = (short)0xffff;
-            return;
-        }
-        *playback_shorts++ = connp->r.len;
-        memcpy(playback_data, connp->r.buf, (size_t)connp->r.len);
-        playback_data += connp->r.len;
-        pbdcheck = playback_data;
-        pbscheck = playback_shorts;
-    }
-    else if (playback)
-    {
-        if ((connp->r.len = *playback_shorts++) == 0xffff)
-        {
-            Destroy_connection(connp, "input error");
-            return;
-        }
-        memcpy(connp->r.buf, playback_data, (size_t)connp->r.len);
-        playback_data += connp->r.len;
+        Destroy_connection(connp, "input error");
+        return;
     }
 
     if (connp->r.len <= 0)
@@ -1500,7 +1380,6 @@ static void Handle_input(int fd, void *arg)
         char *pkt = connp->r.ptr;
 
         type = (connp->r.ptr[0] & 0xFF);
-        recSpecial = 0;
         result = (*receive_tbl[type])(connp);
         if (result == -1)
             /*
@@ -1509,28 +1388,6 @@ static void Handle_input(int fd, void *arg)
              */
             return;
 
-        if (record && recOpt && recSpecial && playback_data == pbdcheck &&
-            playback_shorts == pbscheck)
-        {
-            int len = connp->r.ptr - pkt;
-
-            memmove(playback_data - (connp->r.buf + connp->r.len - pkt),
-                    playback_data - (connp->r.buf + connp->r.len - connp->r.ptr),
-                    (size_t)(connp->r.buf + connp->r.len - connp->r.ptr));
-            playback_data -= len;
-            pbdcheck = playback_data;
-            if (!(*(playback_shorts - 1) -= len))
-            {
-                playback_sched--;
-                playback_shorts--;
-            }
-        }
-
-        if (playback == rplayback)
-        {
-            bytes[type] += connp->r.ptr - pkt;
-            bytes2 += connp->r.ptr - pkt;
-        }
         if (result == 0)
         {
             /*
@@ -1556,18 +1413,10 @@ int Input(void)
     for (i = 0; i < max_connections; i++)
     {
         connp = &connections[i];
-        playback = (connp->rectype == 1);
         if (connp->state == CONN_FREE)
             continue;
-        if ((!(playback && recOpt) && connp->start + connp->timeout * FPS < main_loops) || (playback && recOpt && *playback_opttout == main_loops && *(playback_opttout + 1) == i))
+        if (connp->start + connp->timeout * FPS < main_loops)
         {
-            if (playback && recOpt)
-                playback_opttout += 2;
-            else if (record & recOpt)
-            {
-                *playback_opttout++ = main_loops;
-                *playback_opttout++ = i;
-            }
             /*
              * Timeout this fellow if we have not heard a single thing
              * from him for a long time.
@@ -1593,7 +1442,6 @@ int Input(void)
     for (i = 0; i < num_reliable; i++)
     {
         connp = input_reliable[i];
-        playback = (connp->rectype == 1);
         if (connp->state & (CONN_DRAIN | CONN_READY | CONN_SETUP | CONN_LOGIN))
         {
             if (connp->c.len > 0)
@@ -1611,9 +1459,6 @@ int Input(void)
         num_logins = 0;
         num_logouts = 0;
     }
-
-    playback = rplayback;
-    record = rrecord;
 
     return login_in_progress;
 }
@@ -2293,7 +2138,7 @@ int Send_end_of_frame(Connection *connp)
         if (connp->w.len == 0)
             return 1;
     }
-    if (Sockbuf_flushRec(&connp->w) == -1)
+    if (Sockbuf_flush(&connp->w) == -1)
     {
         Destroy_connection(connp, "flush error");
         return -1;
@@ -2524,7 +2369,7 @@ int Send_reliable(Connection *connp)
             Destroy_connection(connp, "write error");
             return -1;
         }
-        if ((n = Sockbuf_flushRec(&connp->w)) < len)
+        if ((n = Sockbuf_flush(&connp->w)) < len)
         {
             if (n == 0 && (errno == EWOULDBLOCK || errno == EAGAIN))
             {
@@ -2975,15 +2820,6 @@ static int Receive_display(Connection *connp)
     LIMIT(debris_colors, 0, 8);
     debugprint("Receive_display: limited. debris_colors: %d", debris_colors);
 
-    if (record && recOpt && connp->view_width == width && connp->view_height == height && connp->debris_colors == debris_colors &&
-        connp->spark_rand == spark_rand)
-        /* This probably isn't that useful any more, but when this code
-         * was part of a server compatible with old clients, version
-         * 4.1.0 had a bug that could cause clients to send unnecessary
-         * packets like this every frame. Left here as an example of how
-         * recSpecial can be used. */
-        recSpecial = 1;
-
     connp->view_width = width;
     connp->view_height = height;
     connp->debris_colors = debris_colors;
@@ -3270,8 +3106,6 @@ static int Receive_pointer_move(Connection *connp)
 
     pl->turnvel -= turndir * turnspeed;
     pl->idleTime = 0;
-
-    recSpecial = 1;
 
     return 1;
 }

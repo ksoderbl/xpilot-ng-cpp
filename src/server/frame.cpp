@@ -58,10 +58,8 @@
 #include "bit.h"
 #include "netserver.h"
 #include "saudio.h"
-#include "xperror.h"
 #include "player.h"
 #include "robot.h"
-#include "srecord.h"
 #include "teamcup.h"
 #include "polygon.h"
 
@@ -75,6 +73,15 @@ typedef uint16_t shuffle_t;
  * The following always holds:
  *     (world.cx >= realWorld.cx && world.cy >= realWorld.cy)
  */
+// typedef struct
+// {
+//     position_t world;     /* Lower left hand corner is this */
+//                           /* world coordinate */
+//     position_t realWorld; /* If the player is on the edge of
+//                      the screen, these are the world
+//                      coordinates before adjustment... */
+// } pixel_visibility_t;
+
 typedef struct
 {
     clpos_t unrealWorld; /* Lower left hand corner is this */
@@ -290,16 +297,13 @@ static void Frame_radar_buffer_send(Connection *conn, Player *pl)
     for (i = 0; i < num_radar; i++)
         radarShuffleVector[i] = i;
 
-    if (conn->rectype != 2)
+    /* permute. */
+    for (i = 0; i < num_radar; i++)
     {
-        /* permute. */
-        for (i = 0; i < num_radar; i++)
-        {
-            dest = (int)(rfrac() * num_radar);
-            tmp = radarShuffleVector[i];
-            radarShuffleVector[i] = radarShuffleVector[dest];
-            radarShuffleVector[dest] = tmp;
-        }
+        dest = (int)(rfrac() * num_radar);
+        tmp = radarShuffleVector[i];
+        radarShuffleVector[i] = radarShuffleVector[dest];
+        radarShuffleVector[dest] = tmp;
     }
 
     if (!FEATURE(conn, F_FASTRADAR))
@@ -662,12 +666,7 @@ static void Frame_shots(Connection *conn, Player *pl)
         case OBJ_SPARK:
         case OBJ_DEBRIS:
             if ((fuzz >>= 7) < 0x40)
-            {
-                if (conn->rectype != 2)
-                    fuzz = randomMT();
-                else
-                    fuzz = 0;
-            }
+                fuzz = randomMT();
             if ((fuzz & 0x7F) >= spark_rand)
             {
                 /*
@@ -1186,17 +1185,14 @@ void Frame_update(void)
 
     int num_player_shuffle = playerShuffleVector.size();
 
-    for (i = 0; i < spectatorStart + NumSpectators; i++)
+    for (i = 0; i < NumPlayers; i++)
     {
-        if (i >= num_player_shuffle && i < spectatorStart)
-            continue;
         pl = Player_by_index(i);
         conn = pl->conn;
         if (conn == nullptr)
             continue;
-        playback = (pl->rectype == 1);
         player_fps = FPS;
-        if ((Player_is_paused(pl) || Player_is_waiting(pl) || Player_is_dead(pl)) && pl->rectype != 2)
+        if (Player_is_paused(pl) || Player_is_waiting(pl) || Player_is_dead(pl))
         {
             /*
              * Lower the frame rate for some players
@@ -1249,13 +1245,6 @@ void Frame_update(void)
         }
         else
             ind = i;
-        if (pl->rectype == 2)
-        {
-            if (BIT(pl->lock.tagged, LOCK_PLAYER))
-                ind = GetInd(pl->lock.pl_id);
-            else
-                ind = 0;
-        }
 
         pl2 = Player_by_index(ind);
         if (pl2->damaged > 0)
@@ -1276,7 +1265,6 @@ void Frame_update(void)
         sound_play_queued(pl2);
         Send_end_of_frame(conn);
     }
-    playback = rplayback;
     oldTimeLeft = newTimeLeft;
 
     Frame_radar_buffer_free();
@@ -1300,17 +1288,11 @@ void Set_message(const char *message)
 
     teamcup_log("    %s\n", message);
 
-    if (!rplayback || playback)
-        for (i = 0; i < NumPlayers; i++)
-        {
-            pl = Player_by_index(i);
-            if (pl->conn != nullptr)
-                Send_message(pl->conn, msg);
-        }
-    for (i = 0; i < NumSpectators; i++)
+    for (i = 0; i < NumPlayers; i++)
     {
-        pl = Player_by_index(i + spectatorStart);
-        Send_message(pl->conn, msg);
+        pl = Player_by_index(i);
+        if (pl->conn != nullptr)
+            Send_message(pl->conn, msg);
     }
 }
 
@@ -1319,9 +1301,6 @@ void Set_player_message(Player *pl, const char *message)
     int i;
     const char *msg;
     char tmp[MSG_LEN];
-
-    if (rplayback && !playback && pl->rectype != 2)
-        return;
 
     if ((i = strlen(message)) >= MSG_LEN)
     {
@@ -1358,17 +1337,11 @@ void Set_message_f(const char *fmt, ...)
 
     teamcup_log("    %s\n", msg);
 
-    if (!rplayback || playback)
-        for (i = 0; i < NumPlayers; i++)
-        {
-            pl = Player_by_index(i);
-            if (pl->conn != nullptr)
-                Send_message(pl->conn, msg);
-        }
-    for (i = 0; i < NumSpectators; i++)
+    for (i = 0; i < NumPlayers; i++)
     {
-        pl = Player_by_index(i + spectatorStart);
-        Send_message(pl->conn, msg);
+        pl = Player_by_index(i);
+        if (pl->conn != nullptr)
+            Send_message(pl->conn, msg);
     }
 }
 
@@ -1377,9 +1350,6 @@ void Set_player_message_f(Player *pl, const char *fmt, ...)
     size_t len;
     static char msg[2 * MSG_LEN];
     va_list ap;
-
-    if (rplayback && !playback && pl->rectype != 2)
-        return;
 
     va_start(ap, fmt);
     vsnprintf(msg, sizeof(msg), fmt, ap);

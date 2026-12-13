@@ -54,7 +54,6 @@
 #include "netserver.h"
 #include "score.h"
 #include "shot.h"
-#include "srecord.h"
 #include "teamcup.h"
 
 /*
@@ -152,16 +151,9 @@ void Send_info_about_player(Player *pl)
 {
     int i;
 
-    for (i = 0; i < spectatorStart + NumSpectators; i++)
+    for (i = 0; i < NumPlayers; i++)
     {
-        Player *pl_i;
-
-        if (i == NumPlayers)
-        {
-            i = spectatorStart - 1;
-            continue;
-        }
-        pl_i = Player_by_index(i);
+        Player *pl_i = Player_by_index(i);
         if (pl_i->conn != nullptr)
         {
             Send_team(pl_i->conn, pl->id, pl->team);
@@ -495,14 +487,6 @@ static int Cmd_advance(char *arg, Player *pl, bool oper,
 
     if (!oper)
         return CMD_RESULT_NOT_OPERATOR;
-
-    if (record || playback)
-    {
-        strlcpy(msg, "Command currently disabled during recording for "
-                     "technical reasons.",
-                size);
-        return CMD_RESULT_ERROR;
-    }
 
     if (!arg || !*arg)
         return CMD_RESULT_NO_NAME;
@@ -937,7 +921,7 @@ static int Cmd_password(char *arg, Player *pl, bool oper,
     if (!options.password || !arg || strcmp(arg, options.password))
     {
         strlcpy(msg, "Wrong.", size);
-        if (pl->isoperator && pl->rectype != 2)
+        if (pl->isoperator)
         {
             NumOperators--;
             pl->isoperator = false;
@@ -946,7 +930,7 @@ static int Cmd_password(char *arg, Player *pl, bool oper,
     }
     else
     {
-        if (!pl->isoperator && pl->rectype != 2)
+        if (!pl->isoperator)
         {
             NumOperators++;
             pl->isoperator = true;
@@ -1029,14 +1013,6 @@ static int Cmd_plinfo(char *arg, Player *pl, bool oper, char *msg, size_t size)
 static int Cmd_queue(char *arg, Player *pl, bool oper, char *msg, size_t size)
 {
     int result;
-
-    if (record || playback)
-    {
-        strlcpy(msg, "Command currently disabled during recording for "
-                     "technical reasons.",
-                size);
-        return CMD_RESULT_ERROR;
-    }
 
     result = Queue_show_list(msg, size);
 
@@ -1174,8 +1150,6 @@ static int Cmd_team(char *arg, Player *pl, bool oper, char *msg, size_t size)
         else if (options.reserveRobotTeam && team == options.robotTeam)
             snprintf(msg, size,
                      "You cannot join the robot team on this server.");
-        else if (pl->rectype == 2)
-            snprintf(msg, size, "Spectators cannot change team.");
         else
             swap_allowed = true;
     }
