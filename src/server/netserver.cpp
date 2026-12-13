@@ -198,6 +198,7 @@ static void Feature_init(Connection *connp)
     int v = connp->version;
     int features = 0;
 
+    // XPilot 4
     if (v < 0x4F00)
     {
         if (v >= 0x4210)
@@ -213,7 +214,8 @@ static void Feature_init(Connection *connp)
         if (v >= 0x4501)
             SET_BIT(features, F_TEMPWORM);
     }
-    else
+    // XPilot NG
+    else if (v >= 0x4F00 && v < 0x5000)
     {
         SET_BIT(features, F_POLY);
         SET_BIT(features, F_TEAMRADAR);
@@ -1176,11 +1178,8 @@ static int Handle_login(Connection *connp, char *errmsg, size_t errsize)
     }
     pl->rectype = connp->rectype;
 
-    // strlcpy(pl->name, connp->nick, MAX_CHARS);
     pl->name = connp->nick;
-    // strlcpy(pl->username, connp->user, MAX_CHARS);
     pl->username = connp->user;
-    // strlcpy(pl->hostname, connp->host, MAX_CHARS);
     pl->hostname = connp->host;
 
     // LegalizeName(pl->name, true);
@@ -2117,6 +2116,13 @@ int Send_ship(Connection *connp, clpos_t pos, int id, int dir,
               int shield, int cloak, int emergency_shield, int phased,
               int deflector)
 {
+    // uint8_t flags =
+    //     (static_cast<uint8_t>(shield) << 0) |
+    //     (static_cast<uint8_t>(cloak) << 1) |
+    //     (static_cast<uint8_t>(emergency_shield) << 2) |
+    //     (static_cast<uint8_t>(phased) << 3) |
+    //     (static_cast<uint8_t>(deflector) << 4);
+
     if (!FEATURE(connp, F_SEPARATEPHASING))
         cloak |= phased;
     return Packet_printf(&connp->w,
@@ -2158,6 +2164,8 @@ int Send_laser(Connection *connp, int color, clpos_t pos, int len, int dir)
 
 int Send_radar(Connection *connp, int x, int y, int size)
 {
+    /* Only since 4.2.1 can clients correctly handle teammates in green. */
+    /* Except the original patch from kth.se was 4.1.0 "experimental 1" */
     if (!FEATURE(connp, F_TEAMRADAR))
         size &= ~0x80;
 
@@ -2645,6 +2653,7 @@ static int Receive_ack(Connection *connp)
     else if (diff <= 0)
         /* Late or duplicate ack of old data.  Discard. */
         return 1;
+
     Sockbuf_advance(&connp->c, (int)diff);
     connp->reliable_offset += diff;
     if ((n = ((diff + 512 - 1) / 512)) > connp->acks)
@@ -2960,6 +2969,12 @@ static int Receive_display(Connection *connp)
     }
     LIMIT(width, MIN_VIEW_SIZE, MAX_VIEW_SIZE);
     LIMIT(height, MIN_VIEW_SIZE, MAX_VIEW_SIZE);
+
+    // 2026: It seems 9 spark colors messes up debris_store, so let's not allow that
+    debugprint("Receive_display: orig.    debris_colors: %d", debris_colors);
+    LIMIT(debris_colors, 0, 8);
+    debugprint("Receive_display: limited. debris_colors: %d", debris_colors);
+
     if (record && recOpt && connp->view_width == width && connp->view_height == height && connp->debris_colors == debris_colors &&
         connp->spark_rand == spark_rand)
         /* This probably isn't that useful any more, but when this code
@@ -3276,10 +3291,6 @@ static int Receive_fps_request(Connection *connp)
     if (connp->id != NO_ID)
     {
         pl = Player_by_id(connp->id);
-        /*
-         * kps - 0 could be made to mean "no limit" ?
-         * Now both 0 and 1 mean 1.
-         */
         if (fps == 0)
             fps = 1;
         if (!FEATURE(connp, F_POLY) && (fps == 20) && options.ignore20MaxFPS)

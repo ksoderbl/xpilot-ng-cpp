@@ -750,10 +750,7 @@ void Store_option(xp_option_t *opt)
     if (option.type == xp_bool_option)
     {
         assert(option.bool_ptr);
-        // option.bool_defval = *option.bool_ptr; TODO enable when defval is not given in init macro
-        if (option.bool_defval != *option.bool_ptr)
-            warn("Option: name %s, bool_defval %d, *bool_ptr %d",
-                 option.name, option.bool_defval, *option.bool_ptr);
+        option.bool_defval = *option.bool_ptr;
     }
 
     optionsVector.push_back(option);

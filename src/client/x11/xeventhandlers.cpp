@@ -48,7 +48,7 @@
 #include "configure.h"
 
 #include "client.h"
-// #include "messages.h"
+#include "messages.h"
 #include "netclient.h"
 #include "paint.h"
 
@@ -185,10 +185,10 @@ void SelectionRequest_event(XEvent *event)
 
 void MapNotify_event(XEvent *event)
 {
-    if (clientOptions.ignoreWindowManager == 1)
+    if (clientOptions.ignoreWindowManager && ignoreWindowManagerHackValue == 1)
     {
         XSetInputFocus(dpy, topWindow, RevertToParent, CurrentTime);
-        clientOptions.ignoreWindowManager = 2;
+        ignoreWindowManagerHackValue = 2;
     }
 }
 

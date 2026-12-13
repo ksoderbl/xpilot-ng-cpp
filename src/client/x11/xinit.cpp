@@ -100,6 +100,7 @@ int top_width, top_height;
 int players_width, players_height;
 bool radar_score_mapped;
 Cursor pointerControlCursor;
+int ignoreWindowManagerHackValue = 1;
 
 XFontStruct *gameFont; /* The fonts used in the game */
 XFontStruct *messageFont;
@@ -318,8 +319,6 @@ int Init_top(void)
     if (Colors_init() == -1)
         return -1;
 
-    radarDrawRectanglePtr = XFillRectangle;
-
     /*
      * Get toplevel geometry.
      */
@@ -510,7 +509,7 @@ int Init_playing_windows(void)
 
     draw_width = top_width - (RadarWidth + 2);
     draw_height = top_height;
-    drawWindow = XCreateSimpleWindow(dpy, topWindow, (RadarWidth + 2), 0,
+    drawWindow = XCreateSimpleWindow(dpy, topWindow, RadarWidth + 2, 0,
                                      draw_width, draw_height,
                                      0, 0, colors[BLACK].pixel);
     radarWindow = XCreateSimpleWindow(dpy, topWindow, 0, 0,

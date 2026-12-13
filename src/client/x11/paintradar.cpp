@@ -56,9 +56,6 @@ Pixmap radarPixmap, radarPixmap2;
 /* monochromes) */
 long dpl_1[2], dpl_2[2]; /* Used by radar hack */
 int radar_exposures;
-int(*radarDrawRectanglePtr) /* Function to draw player on radar */
-    (Display *disp, Drawable d, GC gc,
-     int x, int y, unsigned width, unsigned height);
 
 static int slidingradar_x; /* sliding radar offsets for windows */
 static int slidingradar_y;
@@ -192,7 +189,7 @@ static void Paint_objects_radar(void)
         if (y <= 0)
             y += RadarHeight;
 
-        (*radarDrawRectanglePtr)(dpy, radarPixmap, radarGC, x, y, s, s);
+        XFillRectangle(dpy, radarPixmap, radarGC, x, y, s, s);
         if (BIT(Setup->mode, WRAP_PLAY))
         {
             xw = (x < 0) ? -RadarWidth : (x + s >= RadarWidth) ? RadarWidth
@@ -200,16 +197,15 @@ static void Paint_objects_radar(void)
             yw = (y < 0) ? -RadarHeight : (y + s >= RadarHeight) ? RadarHeight
                                                                  : 0;
             if (xw != 0)
-                (*radarDrawRectanglePtr)(dpy, radarPixmap, radarGC,
-                                         x - xw, y, s, s);
+                XFillRectangle(dpy, radarPixmap, radarGC,
+                               x - xw, y, s, s);
             if (yw != 0)
             {
-                (*radarDrawRectanglePtr)(dpy, radarPixmap, radarGC,
-                                         x, y - yw, s, s);
-
+                XFillRectangle(dpy, radarPixmap, radarGC,
+                               x, y - yw, s, s);
                 if (xw != 0)
-                    (*radarDrawRectanglePtr)(dpy, radarPixmap, radarGC,
-                                             x - xw, y - yw, s, s);
+                    XFillRectangle(dpy, radarPixmap, radarGC,
+                                   x - xw, y - yw, s, s);
             }
         }
         /*XSetForeground(dpy, radarGC, colors[WHITE].pixel);*/

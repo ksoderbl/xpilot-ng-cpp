@@ -51,7 +51,7 @@
 #include "socklib.h"
 #include "net.h"
 #include "clientpack.h"
-#include "clientoptions.h"
+
 #include "client.h"
 #include "portability.h"
 #include "socklib.h"
@@ -1464,10 +1464,10 @@ static int Welcome_process_one_event(XEvent *event,
         break;
 
     case MapNotify:
-        if (clientOptions.ignoreWindowManager == 1)
+        if (clientOptions.ignoreWindowManager && ignoreWindowManagerHackValue == 1)
         {
             XSetInputFocus(dpy, topWindow, RevertToParent, CurrentTime);
-            clientOptions.ignoreWindowManager = 2;
+            ignoreWindowManagerHackValue = 2;
         }
         break;
 

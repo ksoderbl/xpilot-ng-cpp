@@ -3066,7 +3066,7 @@ void Turn_player2(Player *pl, bool push)
     hitmask_t hitmask;
     struct collans ans;
     double length, relturn;
-    clpos_t p, p2;
+    clpos_t p1, p2;
 
     if (recOpt)
     {
@@ -3153,7 +3153,20 @@ void Turn_player2(Player *pl, bool push)
             length = 0;
             l = 0.0;
 
-            p = Ship_get_point_clpos((ShipShape *)pl->ship, ans.point, pl->dir);
+            // int num_ship_points = ((shape_t *)pl->ship)->num_points;
+            // int i1 = ans.point;
+            // int i2 = (ans.point + 1) % num_ship_points;
+
+            // assert(i1 < num_ship_points);
+            // assert(i2 < num_ship_points);
+
+            // std::vector<clpos_t> &shipPoints = pl->ship->getPoints(pl->dir);
+            // // p1 = Ship_get_point_clpos((ShipShape *)pl->ship, i1, pl->dir);
+            // // p2 = Ship_get_point_clpos((ShipShape *)pl->ship, i2, pl->dir);
+            // p1 = shipPoints[i1];
+            // p2 = shipPoints[i2];
+
+            p1 = Ship_get_point_clpos((ShipShape *)pl->ship, ans.point, pl->dir);
             p2 = Ship_get_point_clpos((ShipShape *)pl->ship, (ans.point + 1) % (((shape_t *)pl->ship)->num_points), pl->dir);
 
             /* x,y defines the direction of the line that prevented turning */
@@ -3168,8 +3181,8 @@ void Turn_player2(Player *pl, bool push)
             }
             else
             {
-                x = p2.cx - p.cx;
-                y = p2.cy - p.cy;
+                x = p2.cx - p1.cx;
+                y = p2.cy - p1.cy;
             }
 
             l = sqrt(x * x + y * y);
@@ -3191,9 +3204,9 @@ void Turn_player2(Player *pl, bool push)
             /* pc and ps defines cosine and sine of the point vector */
             if (ans.line != -1)
             {
-                l = sqrt(p.cx * p.cx + p.cy * p.cy);
-                pc = p.cx / l;
-                ps = p.cy / l;
+                l = sqrt(p1.cx * p1.cx + p1.cy * p1.cy);
+                pc = p1.cx / l;
+                ps = p1.cy / l;
             }
             else
             {

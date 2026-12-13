@@ -54,8 +54,8 @@
 #include "netserver.h"
 #include "score.h"
 #include "shot.h"
-#include "teamcup.h"
 #include "srecord.h"
+#include "teamcup.h"
 
 /*
  * Look if any player's name is exactly 'str',
